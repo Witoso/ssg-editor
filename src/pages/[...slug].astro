@@ -6,6 +6,7 @@ import Page from "../layouts/Page.astro";
 import { Editor } from "@/components/Editor";
 import { FileTree } from "@/components/FileTree";
 import { getFiles } from "@/lib/files";
+import { hashContent } from "@/lib/hash";
 import { resolveMarkdownFilePath } from "@/lib/paths";
 
 const { slug } = Astro.params;
@@ -40,7 +41,12 @@ const filename = filePath ? path.basename(filePath) : undefined;
   <Fragment slot="editor">
     {
       filePath ? (
-        <Editor content={content} filePath={filePath} client:only="react" />
+        <Editor
+          content={content}
+          filePath={filePath}
+          baseHash={hashContent(content)}
+          client:only="react"
+        />
       ) : (
         <div class="flex h-full items-center justify-center p-8">
           <p class="font-mono text-gray-500">

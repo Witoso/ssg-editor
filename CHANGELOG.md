@@ -3,6 +3,15 @@
 All notable changes to `@witoso/ssg-editor` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- Saves no longer overwrite files changed on disk by another tool (e.g. an AI
+  agent editing in the background): every save now carries the hash of the
+  content the editor loaded, the server rejects the write on a mismatch, and
+  the editor shows a "File changed on disk" banner with a Reload action. A file
+  deleted externally mid-session is recreated on the next save so in-editor
+  work survives.
+
 ## 0.6.0 (2026-06-19)
 
 - Frontmatter blocks now render as a collapsible widget (via

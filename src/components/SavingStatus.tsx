@@ -9,6 +9,7 @@ const statusText: Record<Status, string> = {
   idle: "Saved",
   saving: "Saving…",
   error: "Save failed — retrying",
+  conflict: "File changed on disk",
 };
 
 const spinnerDelays = ["0ms", "50ms", "100ms", "150ms"];
@@ -35,12 +36,27 @@ export function SavingStatus() {
           ))}
         </div>
       )}
-      {status === "error" && (
+      {(status === "error" || status === "conflict") && (
         <img src={AlertIcon} alt="" aria-hidden="true" className="h-6 w-6" />
       )}
-      <span className={status === "error" ? "text-red-700" : "text-gray-600"}>
+      <span
+        className={
+          status === "error" || status === "conflict"
+            ? "text-red-700"
+            : "text-gray-600"
+        }
+      >
         {statusText[status]}
       </span>
+      {status === "conflict" && (
+        <button
+          type="button"
+          className="text-gray-900 underline hover:text-black"
+          onClick={() => window.location.reload()}
+        >
+          Reload
+        </button>
+      )}
     </div>
   );
 }
