@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { defaultConfig } from "@/lib/config";
 import { hashContent } from "@/lib/hash";
+import { shouldNotify } from "@/lib/watcher";
 
 import { POST } from "../save";
 
@@ -59,6 +60,20 @@ describe("/save", () => {
     expect(response.status).toBe(409);
     await expect(fs.readFile(filePath, "utf-8")).resolves.toBe(
       "# Changed by another tool",
+    );
+  });
+
+  test("records its own write so the watcher does not report it as external", async () => {
+    await writeTargetFile(targetPath, "posts/echo.md", "# Original");
+
+    await save(targetPath, {
+      filePath: "posts/echo.md",
+      fileContent: "# Updated",
+      baseHash: hashContent("# Original"),
+    });
+
+    await expect(shouldNotify(targetPath, "posts/echo.md")).resolves.toBe(
+      false,
     );
   });
 

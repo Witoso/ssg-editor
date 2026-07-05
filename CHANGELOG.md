@@ -11,6 +11,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
   the editor shows a "File changed on disk" banner with a Reload action. A file
   deleted externally mid-session is recreated on the next save so in-editor
   work survives.
+- The editor now watches the opened folder and reacts to background changes
+  live: with everything saved, the page reloads to show the new content; with
+  unsaved edits, the conflict banner appears immediately. Change notifications
+  are content-hash based, so save echoes, `touch`/`chmod`, and fs-event
+  replays don't cause spurious reloads.
 
 ## 0.6.0 (2026-06-19)
 

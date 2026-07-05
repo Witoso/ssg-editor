@@ -1,10 +1,11 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { CKEditor } from "@ckeditor/ckeditor5-react";
 import { DecoupledEditor } from "ckeditor5";
 
 import { saveStatus } from "./savingStore.js";
 import { saveFile } from "./editorSave.js";
+import { handleExternalChange } from "./fileWatch.js";
 import { editorConfig } from "./editorConfig.js";
 
 import "ckeditor5/ckeditor5.css";
@@ -23,6 +24,29 @@ export function Editor({ content, filePath, baseHash }: EditorProps) {
   const editorRef = useRef<DecoupledEditor | null>(null);
   const editorToolbarRef = useRef<HTMLDivElement>(null);
   const baseHashRef = useRef(baseHash);
+
+  // The save status store outlives Astro's view transitions, so a stale
+  // conflict from a previously open file must not leak into this session.
+  useEffect(() => {
+    saveStatus.set("idle");
+
+    const source = new EventSource("/api/watch");
+    source.onmessage = (event) => {
+      const { path, hash } = JSON.parse(event.data) as {
+        path: string;
+        hash: string | null;
+      };
+      handleExternalChange({
+        changedPath: path,
+        diskHash: hash,
+        filePath,
+        baseHash: baseHashRef.current,
+        reload: () => window.location.reload(),
+      });
+    };
+
+    return () => source.close();
+  }, [filePath]);
 
   const focusEditor = () => {
     editorRef.current?.editing.view.focus();

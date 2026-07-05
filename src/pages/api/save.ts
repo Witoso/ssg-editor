@@ -4,6 +4,7 @@ import type { APIRoute } from "astro";
 import { hashContent } from "@/lib/hash";
 import { resolveMarkdownFilePath } from "@/lib/paths";
 import { errorResponse, jsonResponse } from "@/lib/responses";
+import { recordSelfWrite } from "@/lib/watcher";
 
 export const POST: APIRoute = async ({ request, locals }) => {
   try {
@@ -45,6 +46,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     // Ensure the directory exists
     await fs.mkdir(path.dirname(resolvedFilePath), { recursive: true });
+
+    // Record before writing so the watcher never races the write event.
+    recordSelfWrite(filePath, hashContent(fileContent));
 
     // Write the content to the file
     // TODO running content through Markdown fixer. (or any CLI?)

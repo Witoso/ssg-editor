@@ -7,8 +7,20 @@ import { saveStatus } from "./savingStore";
 
 const BASE_HASH = "a".repeat(64);
 
+class FakeEventSource {
+  static instances: FakeEventSource[] = [];
+  onmessage: ((event: MessageEvent) => void) | null = null;
+
+  constructor(public url: string) {
+    FakeEventSource.instances.push(this);
+  }
+
+  close() {}
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  FakeEventSource.instances = [];
   saveStatus.set("idle");
 });
 
@@ -39,6 +51,65 @@ test(
         ),
       )
       .toBeInTheDocument();
+  },
+);
+
+test(
+  "clears a stale conflict from a previous file when a new editor mounts",
+  { timeout: 30000 },
+  async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 200 })),
+    );
+    // Left over from another file's session: the store survives Astro's
+    // view transitions, so a fresh mount must start a clean save session.
+    saveStatus.set("conflict");
+
+    await render(
+      <Editor
+        content="# Body"
+        filePath="posts/other.md"
+        baseHash={BASE_HASH}
+      />,
+    );
+
+    await vi.waitFor(() => expect(saveStatus.get()).toBe("idle"));
+  },
+);
+
+test(
+  "flags a conflict when the watch stream reports an external change to a dirty file",
+  { timeout: 30000 },
+  async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 200 })),
+    );
+    vi.stubGlobal("EventSource", FakeEventSource);
+    saveStatus.set("idle");
+
+    await render(
+      <Editor
+        content="# Body"
+        filePath="posts/hello.md"
+        baseHash={BASE_HASH}
+      />,
+    );
+
+    await vi.waitFor(() =>
+      expect(FakeEventSource.instances.length).toBeGreaterThan(0),
+    );
+    const source = FakeEventSource.instances[0];
+    expect(source.url).toBe("/api/watch");
+
+    // Unsaved edits are in flight when the external change arrives.
+    saveStatus.set("saving");
+    source.onmessage?.({
+      data: JSON.stringify({ path: "posts/hello.md", hash: "f".repeat(64) }),
+    } as MessageEvent);
+
+    await vi.waitFor(() => expect(saveStatus.get()).toBe("conflict"));
   },
 );
 
