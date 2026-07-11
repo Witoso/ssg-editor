@@ -34,3 +34,16 @@ test("shows a distinct error state when saving fails", async () => {
     .element(screen.getByText("Save failed — retrying"))
     .toBeInTheDocument();
 });
+
+test("shows the conflict state with a reload control when the file changed on disk", async () => {
+  const screen = await render(<SavingStatus />);
+
+  saveStatus.set("conflict");
+
+  await expect
+    .element(screen.getByText("File changed on disk"))
+    .toBeInTheDocument();
+  await expect
+    .element(screen.getByRole("button", { name: "Reload" }))
+    .toBeInTheDocument();
+});

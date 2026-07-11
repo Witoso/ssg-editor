@@ -4,6 +4,8 @@ import path from "path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { defaultConfig } from "@/lib/config";
+import { hashContent } from "@/lib/hash";
+import { shouldNotify } from "@/lib/watcher";
 
 import { POST } from "../save";
 
@@ -20,17 +22,90 @@ describe("/save", () => {
     await fs.rm(tempPath, { recursive: true, force: true });
   });
 
-  test("writes markdown content inside the target path", async () => {
+  test("writes the content and returns its hash when baseHash matches the file on disk", async () => {
+    const filePath = await writeTargetFile(
+      targetPath,
+      "posts/hello.md",
+      "# Original",
+    );
+
     const response = await save(targetPath, {
       filePath: "posts/hello.md",
-      fileContent: "# Hello",
+      fileContent: "# Updated",
+      baseHash: hashContent("# Original"),
     });
 
-    await expect(
-      fs.readFile(path.join(targetPath, "posts", "hello.md"), "utf-8"),
-    ).resolves.toBe("# Hello");
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("application/json");
+    await expect(fs.readFile(filePath, "utf-8")).resolves.toBe("# Updated");
+    await expect(response.json()).resolves.toEqual({
+      message: "File saved successfully.",
+      hash: hashContent("# Updated"),
+    });
+  });
+
+  test("returns 409 and leaves the file untouched when it changed on disk since it was loaded", async () => {
+    const filePath = await writeTargetFile(
+      targetPath,
+      "posts/hello.md",
+      "# Changed by another tool",
+    );
+
+    const response = await save(targetPath, {
+      filePath: "posts/hello.md",
+      fileContent: "# Edited in the browser",
+      baseHash: hashContent("# What the editor loaded"),
+    });
+
+    expect(response.status).toBe(409);
+    await expect(fs.readFile(filePath, "utf-8")).resolves.toBe(
+      "# Changed by another tool",
+    );
+  });
+
+  test("records its own write so the watcher does not report it as external", async () => {
+    await writeTargetFile(targetPath, "posts/echo.md", "# Original");
+
+    await save(targetPath, {
+      filePath: "posts/echo.md",
+      fileContent: "# Updated",
+      baseHash: hashContent("# Original"),
+    });
+
+    await expect(shouldNotify(targetPath, "posts/echo.md")).resolves.toBe(
+      false,
+    );
+  });
+
+  test("recreates the file when it was deleted externally mid-session", async () => {
+    const filePath = path.join(targetPath, "posts", "hello.md");
+
+    const response = await save(targetPath, {
+      filePath: "posts/hello.md",
+      fileContent: "# Survives the delete",
+      baseHash: hashContent("# What the editor loaded"),
+    });
+
+    expect(response.status).toBe(200);
+    await expect(fs.readFile(filePath, "utf-8")).resolves.toBe(
+      "# Survives the delete",
+    );
+  });
+
+  test("rejects a save without a baseHash", async () => {
+    const filePath = await writeTargetFile(
+      targetPath,
+      "posts/hello.md",
+      "# Original",
+    );
+
+    const response = await save(targetPath, {
+      filePath: "posts/hello.md",
+      fileContent: "# Updated",
+    });
+
+    expect(response.status).toBe(400);
+    await expect(fs.readFile(filePath, "utf-8")).resolves.toBe("# Original");
   });
 
   test("rejects absolute file paths", async () => {
@@ -38,6 +113,7 @@ describe("/save", () => {
     const response = await save(targetPath, {
       filePath,
       fileContent: "# Hello",
+      baseHash: hashContent(""),
     });
 
     await expect(fs.stat(filePath)).rejects.toMatchObject({ code: "ENOENT" });
@@ -53,12 +129,24 @@ describe("/save", () => {
     const response = await save(targetPath, {
       filePath,
       fileContent: "# Outside",
+      baseHash: hashContent(""),
     });
 
     await expect(fs.stat(filePath)).rejects.toMatchObject({ code: "ENOENT" });
     expect(response.status).toBe(400);
   });
 });
+
+async function writeTargetFile(
+  targetPath: string,
+  relativePath: string,
+  content: string,
+): Promise<string> {
+  const filePath = path.join(targetPath, relativePath);
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  await fs.writeFile(filePath, content, "utf-8");
+  return filePath;
+}
 
 function save(targetPath: string, body: Record<string, unknown>) {
   return POST({
