@@ -1,0 +1,17 @@
+/* A docs link looks link-like but visibly different from a regular link:
+   dashed underline plus a subtle tint. */
+.ck-content a.ck-docs-link,
+a.ck-docs-link {
+  color: var(--ck-color-link-default, #2977ff);
+  text-decoration: underline dashed;
+  text-underline-offset: 2px;
+  background-color: hsla(217, 100%, 56%, 0.06);
+  border-radius: 2px;
+}
+
+.ck.ck-docs-link-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ck-spacing-standard);
+  padding: var(--ck-spacing-standard);
+}

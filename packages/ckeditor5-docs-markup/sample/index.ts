@@ -21,6 +21,8 @@ import {
   TableToolbar,
 } from "ckeditor5";
 
+import { DocsLink } from "../src/index.js";
+
 import "ckeditor5/ckeditor5.css";
 
 // The sample document exercises every construct of the CKEditor 5 docs
@@ -60,6 +62,7 @@ ClassicEditor.create({
   initialData: SAMPLE_DOCUMENT,
   placeholder: "Start writing...",
   plugins: [
+    DocsLink,
     Markdown,
     Essentials,
     Autoformat,
@@ -84,6 +87,7 @@ ClassicEditor.create({
     "|",
     "bold",
     "italic",
+    "docsLink",
     "link",
     "code",
     "bulletedList",

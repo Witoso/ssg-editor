@@ -1,1 +1,6 @@
-{}
+{
+  "Docs link": "Tooltip of the toolbar button inserting a docs {@link} directive.",
+  "Link target": "Label of the docs link target input field in the balloon form.",
+  "Save": "Label of the save button in the docs link balloon form.",
+  "Remove": "Label of the button removing a docs link in the balloon form."
+}

@@ -1,3 +1,20 @@
 {
-  "plugins": []
+  "plugins": [
+    {
+      "name": "Docs markdown",
+      "className": "DocsMarkdown",
+      "description": "Base plugin extending the Markdown data processor with the CKEditor 5 docs directive round-trip."
+    },
+    {
+      "name": "Docs link",
+      "className": "DocsLink",
+      "description": "Full round-trip editing for the {@link} directive of the CKEditor 5 docs markdown dialect.",
+      "uiComponents": [
+        {
+          "name": "docsLink",
+          "type": "Button"
+        }
+      ]
+    }
+  ]
 }
