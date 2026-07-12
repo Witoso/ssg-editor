@@ -15,7 +15,7 @@
     "test:browser": "vitest --browser",
     "preview": "astro preview",
     "astro": "astro",
-    "prepare": "husky && pnpm --filter @witoso/ckeditor5-frontmatter build && pnpm run build",
+    "prepare": "husky && pnpm --filter @witoso/ckeditor5-frontmatter build && pnpm --filter @witoso/ckeditor5-docs-markup build && pnpm run build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -62,6 +62,7 @@
     "@types/react-dom": "^19.3.0",
     "@typescript-eslint/parser": "^8.74.0",
     "@vitest/browser-playwright": "^5.1.2",
+    "@witoso/ckeditor5-docs-markup": "workspace:^",
     "@witoso/ckeditor5-frontmatter": "workspace:^",
     "ckeditor5": "^49.2.0",
     "eslint": "^10.16.0",
