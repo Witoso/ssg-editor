@@ -45,7 +45,16 @@ describe("config", () => {
         uploadDir: "public/media",
         publicPath: "/media",
       },
+      allowedHosts: [],
     });
+  });
+
+  test("keeps only non-empty strings in allowedHosts", () => {
+    expect(
+      normalizeConfig({ allowedHosts: ["editor.example.com", "", 42] })
+        .allowedHosts,
+    ).toEqual(["editor.example.com"]);
+    expect(normalizeConfig({ allowedHosts: "nope" }).allowedHosts).toEqual([]);
   });
 
   test("falls back to defaults when the config file is missing", async () => {
@@ -115,6 +124,7 @@ describe("config", () => {
         uploadDir: "static/uploads",
         publicPath: "/uploads",
       },
+      allowedHosts: [],
     });
   });
 });

@@ -79,6 +79,19 @@ describe("getFiles", () => {
     ]);
   });
 
+  test("skips hidden entries and node_modules", async () => {
+    await fs.writeFile(path.join(rootPath, "index.md"), "# Home");
+    await fs.writeFile(path.join(rootPath, ".draft.md"), "# Hidden");
+    for (const folder of [".git", ".github", "node_modules/pkg"]) {
+      await fs.mkdir(path.join(rootPath, folder), { recursive: true });
+      await fs.writeFile(path.join(rootPath, folder, "README.md"), "# Tool");
+    }
+
+    await expect(getFiles(rootPath)).resolves.toEqual([
+      { name: "index.md", path: "/index.md", type: "file" },
+    ]);
+  });
+
   test("excludes empty folders", async () => {
     await fs.mkdir(path.join(rootPath, "empty"));
 

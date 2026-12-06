@@ -4,6 +4,7 @@ import path from "path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { normalizeConfig } from "@/lib/config";
+import { MAX_IMAGE_BYTES } from "@/lib/images";
 
 import { POST } from "../upload";
 
@@ -41,6 +42,31 @@ describe("/upload", () => {
     await expect(response.json()).resolves.toEqual({
       url: "/uploads/123-my-image.png",
     });
+  });
+
+  test("rejects images over the size limit", async () => {
+    const response = await upload(
+      targetPath,
+      new File([new Uint8Array(MAX_IMAGE_BYTES + 1)], "huge.png", {
+        type: "image/png",
+      }),
+    );
+
+    expect(response.status).toBe(413);
+    await expect(fs.readdir(tempPath)).resolves.toEqual([]);
+  });
+
+  test("rejects an oversized Content-Length before reading the body", async () => {
+    const response = await POST({
+      request: new Request("http://localhost/api/upload", {
+        method: "POST",
+        headers: { "content-length": String(MAX_IMAGE_BYTES * 2) },
+        body: "x",
+      }),
+      locals: { targetPath, config: normalizeConfig({}) },
+    } as unknown as Parameters<typeof POST>[0]);
+
+    expect(response.status).toBe(413);
   });
 
   test("rejects non-image uploads", async () => {

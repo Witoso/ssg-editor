@@ -21,8 +21,14 @@ type Machine = {
 export function getAllowedHostnames(
   bindHost: string | undefined = process.env.HOST,
   machine: Machine = getMachine(),
+  extraHosts: string[] = [],
 ): Set<string> {
   const allowed = new Set(LOOPBACK_HOSTNAMES);
+
+  // `allowedHosts` in .sserc.js, e.g. a reverse proxy's own domain.
+  for (const host of extraHosts) {
+    addHostname(allowed, host);
+  }
 
   if (!bindHost) {
     return allowed;

@@ -3,6 +3,10 @@ import path from "path";
 import { normalizePublicPath } from "./config";
 import { resolveTargetFilePath } from "./paths";
 
+// Generous for photos straight off a phone, small enough that one request
+// can't exhaust memory: the upload is buffered whole before it's checked.
+export const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+
 export const allowedImageTypes = new Map([
   ["image/gif", ".gif"],
   ["image/jpeg", ".jpg"],

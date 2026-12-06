@@ -69,3 +69,18 @@ describe("isAllowedHost when listening on every interface", () => {
     },
   );
 });
+
+describe("isAllowedHost with allowedHosts from the config", () => {
+  test("adds the configured names to any bind", () => {
+    const allowed = getAllowedHostnames(undefined, machine, [
+      "Editor.Example.com",
+      "fd00::7",
+    ]);
+
+    expect(isAllowedHost("editor.example.com", allowed)).toBe(true);
+    expect(isAllowedHost("editor.example.com:443", allowed)).toBe(true);
+    expect(isAllowedHost("[fd00::7]:4321", allowed)).toBe(true);
+    expect(isAllowedHost("localhost:4321", allowed)).toBe(true);
+    expect(isAllowedHost("other.example.com", allowed)).toBe(false);
+  });
+});

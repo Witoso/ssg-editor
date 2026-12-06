@@ -79,21 +79,33 @@ if (!(await isPortAvailable(host, port))) {
 }
 
 console.log(`SSG Editor is running at http://${host}:${port}`);
+
+if (["0.0.0.0", "::", "[::]"].includes(host)) {
+  console.warn(
+    "Warning: listening on every network interface. Anyone who can reach this machine can read and change the files in this folder; there is no login.",
+  );
+}
+
 console.log("Press Ctrl+C to stop the server");
 
-// Spawn the server process. We pipe (rather than inherit) stdout/stderr so we
+// Spawn the server with the same Node binary that runs this CLI, not
+// whichever `node` comes first on PATH. We pipe (rather than inherit) stdout/stderr so we
 // can strip the underlying framework's branded log lines and keep the CLI
 // presenting only SSG Editor output.
-const server = spawn("node", [join(distPath, "server", "entry.mjs")], {
-  env: {
-    ...process.env,
-    HOST: host,
-    PORT: port,
-    TARGET_PATH: absoluteTargetPath,
-    SSG_EDITOR_CONFIG_PATH: resolvedConfigPath,
+const server = spawn(
+  process.execPath,
+  [join(distPath, "server", "entry.mjs")],
+  {
+    env: {
+      ...process.env,
+      HOST: host,
+      PORT: port,
+      TARGET_PATH: absoluteTargetPath,
+      SSG_EDITOR_CONFIG_PATH: resolvedConfigPath,
+    },
+    stdio: ["inherit", "pipe", "pipe"],
   },
-  stdio: ["inherit", "pipe", "pipe"],
-});
+);
 
 pipeFiltered(server.stdout, process.stdout);
 pipeFiltered(server.stderr, process.stderr);
