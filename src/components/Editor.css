@@ -14,7 +14,7 @@
 .editor-container__toolbar .ck.ck-toolbar {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid var(--ck-color-toolbar-border, #ccced1);
+  border-bottom: 1px solid var(--ck-toolbar-border-color);
   border-radius: 0;
 }
 
