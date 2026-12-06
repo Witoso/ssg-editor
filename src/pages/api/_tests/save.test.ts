@@ -58,6 +58,23 @@ describe("/save", () => {
     await expect(fs.stat(filePath)).rejects.toMatchObject({ code: "ENOENT" });
     expect(response.status).toBe(400);
   });
+
+  test("rejects writes through a symlinked folder that leaves the target", async () => {
+    const outsidePath = path.join(tempPath, "outside");
+    await fs.mkdir(outsidePath);
+    await fs.mkdir(targetPath);
+    await fs.symlink(outsidePath, path.join(targetPath, "linked"));
+
+    const response = await save(targetPath, {
+      filePath: "linked/escaped.md",
+      fileContent: "# Escaped",
+    });
+
+    await expect(
+      fs.stat(path.join(outsidePath, "escaped.md")),
+    ).rejects.toMatchObject({ code: "ENOENT" });
+    expect(response.status).toBe(400);
+  });
 });
 
 function save(targetPath: string, body: Record<string, unknown>) {
