@@ -3,6 +3,44 @@
 All notable changes to `@witoso/ssg-editor` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## 0.7.0 (2026-12-06)
+
+### Breaking changes
+
+- Requires Node.js 22.23.4 or later (Astro 7's minimum; was 18).
+- The editor only answers requests whose `Host` header is a name it serves on
+  (see "Fixed"). A reverse proxy with its own domain now gets a 403 until you
+  list that domain in the new `allowedHosts` option in `.sserc.js`.
+- Saving no longer creates missing folders: new files and folders go through
+  the create dialog, which enforces the naming rules.
+
+### Changed
+
+- Upgraded to CKEditor 5 v49 and its refreshed theme, Astro 7 and
+  `@witoso/ckeditor5-frontmatter` 2.1. The frontmatter block now looks like a
+  code block (light border, rounded corners).
+- If the editor crashes, it switches to read-only and the status bar asks you
+  to reload. CKEditor 49 dropped the Watchdog that used to restart it quietly;
+  read-only keeps a possibly broken document from being autosaved over the
+  last good version.
+- The file tree hides hidden files and folders (`.git`, `.github`, ...) and
+  `node_modules`.
+- Image uploads are limited to 20 MB.
+- The CLI warns when `--host` exposes the editor on every network interface,
+  and starts the server with the same Node.js binary that runs `ssge`.
+- `.sserc.js` runs as code when the editor starts; the README now says to
+  only open folders you trust.
+
+### Fixed
+
+- Security: a symlink inside the edited folder could be used to read and write
+  files outside it. Paths are now checked where they really lead on disk.
+- Security: DNS rebinding. A web page could point its own domain at
+  `127.0.0.1` and then read and change your files through the editor.
+- Two create requests for the same file can no longer race each other.
+- Navigating after a flash message no longer throws React `removeChild`
+  errors.
+
 ## 0.6.0 (2026-06-19)
 
 - Frontmatter blocks now render as a collapsible widget (via
