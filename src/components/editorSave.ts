@@ -1,4 +1,4 @@
-import { saveStatus } from "./savingStore.js";
+import { setSaveStatus } from "./savingStore.js";
 
 export async function saveFile(
   filePath: string,
@@ -13,14 +13,14 @@ export async function saveFile(
       body: JSON.stringify({ filePath, fileContent }),
     });
   } catch (error) {
-    saveStatus.set("error");
+    setSaveStatus("error");
     throw error;
   }
 
   if (!response.ok) {
-    saveStatus.set("error");
+    setSaveStatus("error");
     throw new Error(`Save failed with status ${response.status}`);
   }
 
-  saveStatus.set("idle");
+  setSaveStatus("idle");
 }
