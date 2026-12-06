@@ -14,7 +14,7 @@ import {
 } from "ckeditor5";
 
 describe("FrontmatterToolbar", () => {
-  let domElement: HTMLElement, editor: ClassicEditor | undefined;
+  let domElement: HTMLElement, editor: ClassicEditor;
 
   beforeEach(async () => {
     domElement = document.createElement("div");

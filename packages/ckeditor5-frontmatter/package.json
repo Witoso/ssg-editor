@@ -63,6 +63,7 @@
     "build:browser": "vite build --mode browser",
     "build:types": "tsc -p tsconfig.build.json",
     "test": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:debug": "vitest --inspect-brk --no-file-parallelism --browser.headless=false",
     "translations:synchronize": "node ./scripts/synchronize-translations.js",
     "translations:validate": "node ./scripts/synchronize-translations.js --validate-only",

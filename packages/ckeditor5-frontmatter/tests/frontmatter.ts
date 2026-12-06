@@ -20,7 +20,7 @@ describe("Frontmatter", () => {
   });
 
   describe("init()", () => {
-    let domElement: HTMLElement, editor: ClassicEditor | undefined;
+    let domElement: HTMLElement, editor: ClassicEditor;
 
     beforeEach(async () => {
       domElement = document.createElement("div");
@@ -105,7 +105,7 @@ describe("Frontmatter", () => {
   });
 
   describe("editing", () => {
-    let domElement: HTMLElement, editor: ClassicEditor | undefined;
+    let domElement: HTMLElement, editor: ClassicEditor;
 
     beforeEach(async () => {
       domElement = document.createElement("div");
@@ -235,7 +235,7 @@ describe("Frontmatter", () => {
   });
 
   describe("clipboard", () => {
-    let domElement: HTMLElement, editor: ClassicEditor | undefined;
+    let domElement: HTMLElement, editor: ClassicEditor;
 
     beforeEach(async () => {
       domElement = document.createElement("div");
@@ -353,7 +353,7 @@ describe("Frontmatter", () => {
   });
 
   describe("schema", () => {
-    let domElement: HTMLElement, editor: ClassicEditor | undefined;
+    let domElement: HTMLElement, editor: ClassicEditor;
 
     beforeEach(async () => {
       domElement = document.createElement("div");
@@ -486,7 +486,7 @@ describe("Frontmatter", () => {
   });
 
   describe("widget", () => {
-    let domElement: HTMLElement, editor: ClassicEditor | undefined;
+    let domElement: HTMLElement, editor: ClassicEditor;
 
     beforeEach(async () => {
       domElement = document.createElement("div");
@@ -530,7 +530,7 @@ describe("Frontmatter", () => {
   });
 
   describe("configuration", () => {
-    let domElement: HTMLElement, editor: ClassicEditor | undefined;
+    let domElement: HTMLElement, editor: ClassicEditor;
     const fixedDate = new Date("2023-10-01T00:00:00Z");
 
     beforeEach(async () => {
