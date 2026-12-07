@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { CKEditor } from "@ckeditor/ckeditor5-react";
 import { DecoupledEditor } from "ckeditor5";
 
-import { saveStatus } from "./savingStore.js";
+import { saveStatus, setSaveStatus } from "./savingStore.js";
 import { saveFile } from "./editorSave.js";
 import { editorConfig } from "./editorConfig.js";
 
@@ -11,6 +11,8 @@ import "ckeditor5/ckeditor5.css";
 import "@witoso/ckeditor5-frontmatter/index.css";
 
 import "./Editor.css";
+
+const CRASH_LOCK_ID = "ssge-editor-crashed";
 
 type EditorProps = {
   content: string;
@@ -56,7 +58,7 @@ export function Editor({ content, filePath }: EditorProps) {
               pendingActions.on(
                 "change:hasAny",
                 (_evt, _propertyName, hasAny) => {
-                  saveStatus.set(hasAny ? "saving" : "idle");
+                  setSaveStatus(hasAny ? "saving" : "idle");
                 },
               );
 
@@ -64,6 +66,16 @@ export function Editor({ content, filePath }: EditorProps) {
               if (editorToolbarRef?.current && toolbar?.element) {
                 editorToolbarRef.current.appendChild(toolbar.element);
               }
+            }}
+            // CKEditor 49 dropped the Watchdog, so a crashed editor is no
+            // longer rebuilt behind our back. Its model may be inconsistent,
+            // so stop editing (no more autosaves overwrite the file with it)
+            // and tell the user. The last good save is on disk. A failed
+            // start has no editor to lock but needs the same reload.
+            onError={(error, { phase }) => {
+              console.error(`CKEditor ${phase} error:`, error);
+              editorRef.current?.enableReadOnlyMode(CRASH_LOCK_ID);
+              saveStatus.set("crashed");
             }}
           />
         </div>

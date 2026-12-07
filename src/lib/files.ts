@@ -38,6 +38,15 @@ async function getFileItem(
   }
 }
 
+// Hidden entries (.git, .github, .astro, ...) and dependency folders are
+// tooling, not content. Skipping them also keeps every page load from
+// walking all of node_modules.
+const SKIPPED_FOLDERS = new Set(["node_modules"]);
+
+function isListed(entry: string): boolean {
+  return !entry.startsWith(".") && !SKIPPED_FOLDERS.has(entry);
+}
+
 async function getFilesInDirectory(
   directoryPath: string,
   rootPath: string,
@@ -45,9 +54,9 @@ async function getFilesInDirectory(
   const entries = await fs.readdir(directoryPath);
 
   const items = await Promise.all(
-    entries.map((entry) =>
-      getFileItem(path.join(directoryPath, entry), rootPath),
-    ),
+    entries
+      .filter(isListed)
+      .map((entry) => getFileItem(path.join(directoryPath, entry), rootPath)),
   );
 
   return items

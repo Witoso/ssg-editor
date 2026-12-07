@@ -48,12 +48,16 @@ ssge path/to/folder --port 8989 --host 0.0.0.0
 ```
 
 `--host` is how you expose the editor to other devices on your network; leave it
-unset to keep it loopback-only.
+unset to keep it loopback-only. There is no login, so anyone who can reach the
+port can read and change the folder's Markdown files.
 
 ## Configuration
 
 SSG Editor reads optional configuration from `.sserc.js` in the edited folder,
 falling back to the directory where you run the `ssge` command.
+
+`.sserc.js` is JavaScript and runs when the editor starts, like a
+`vite.config.js` would. Only open folders you trust.
 
 ```js
 export default {
@@ -63,6 +67,7 @@ export default {
     uploadDir: "public/uploads",
     publicPath: "/uploads",
   },
+  allowedHosts: ["editor.example.com"],
 };
 ```
 
@@ -70,7 +75,16 @@ export default {
 the `PORT` / `HOST` environment variable takes precedence over the config file.
 
 Image uploads are written to `uploadDir`, relative to the edited folder. The
-editor inserts URLs using `publicPath`.
+editor inserts URLs using `publicPath`. Images are limited to 20 MB.
+
+The editor only answers requests addressed to `localhost`, `127.0.0.1`,
+`[::1]`, the `--host` name, or (with `--host 0.0.0.0`) this machine's own
+addresses. This blocks DNS rebinding attacks from web pages. If you put the
+editor behind a reverse proxy with its own domain, list that domain in
+`allowedHosts`.
+
+Hidden files and folders (starting with `.`) and `node_modules` are not shown
+in the file tree.
 
 ## Development
 

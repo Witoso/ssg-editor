@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.0 (2026-12-06)
+
+### Changed
+
+- Supports CKEditor 5 v49 (peer range `^48.0.0 || ^49.0.0`); the build now targets ES2023, like CKEditor 5 v49.
+- The frontmatter block follows the refreshed v49 theme: its defaults now come from the code block content tokens (`--ck-content-code-block-*`), so it gets the same background, border, radius and text color as a code block. Overriding those tokens restyles both. New `--ck-frontmatter-text-color` and `--ck-frontmatter-border-radius` tokens.
+- The `--ck-frontmatter-*` tokens are declared on `:root, :host`, so they resolve when the editor runs inside a shadow root.
+- `--ck-frontmatter-border-focus` now defaults to `--ck-frontmatter-border`, so focusing the block keeps its border.
+
+### Fixed
+
+- `--ck-frontmatter-box-shadow` had no effect: the stylesheet read a misspelled `--ck-frontmatter-border-shadow`.
+
 ## 2.0.0 (2026-06-19)
 
 ### Breaking changes

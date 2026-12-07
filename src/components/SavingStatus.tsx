@@ -9,7 +9,10 @@ const statusText: Record<Status, string> = {
   idle: "Saved",
   saving: "Saving…",
   error: "Save failed — retrying",
+  crashed: "Editor error — reload to keep editing",
 };
+
+const isAlert = (status: Status) => status === "error" || status === "crashed";
 
 const spinnerDelays = ["0ms", "50ms", "100ms", "150ms"];
 
@@ -35,10 +38,10 @@ export function SavingStatus() {
           ))}
         </div>
       )}
-      {status === "error" && (
+      {isAlert(status) && (
         <img src={AlertIcon} alt="" aria-hidden="true" className="h-6 w-6" />
       )}
-      <span className={status === "error" ? "text-red-700" : "text-gray-600"}>
+      <span className={isAlert(status) ? "text-red-700" : "text-gray-600"}>
         {statusText[status]}
       </span>
     </div>

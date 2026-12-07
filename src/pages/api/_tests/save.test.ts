@@ -21,6 +21,7 @@ describe("/save", () => {
   });
 
   test("writes markdown content inside the target path", async () => {
+    await fs.mkdir(path.join(targetPath, "posts"), { recursive: true });
     const response = await save(targetPath, {
       filePath: "posts/hello.md",
       fileContent: "# Hello",
@@ -31,6 +32,19 @@ describe("/save", () => {
     ).resolves.toBe("# Hello");
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("application/json");
+  });
+
+  test("does not create folders", async () => {
+    await fs.mkdir(targetPath);
+    const response = await save(targetPath, {
+      filePath: "new-folder/hello.md",
+      fileContent: "# Hello",
+    });
+
+    expect(response.status).toBe(404);
+    await expect(
+      fs.stat(path.join(targetPath, "new-folder")),
+    ).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   test("rejects absolute file paths", async () => {
@@ -56,6 +70,23 @@ describe("/save", () => {
     });
 
     await expect(fs.stat(filePath)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(response.status).toBe(400);
+  });
+
+  test("rejects writes through a symlinked folder that leaves the target", async () => {
+    const outsidePath = path.join(tempPath, "outside");
+    await fs.mkdir(outsidePath);
+    await fs.mkdir(targetPath);
+    await fs.symlink(outsidePath, path.join(targetPath, "linked"));
+
+    const response = await save(targetPath, {
+      filePath: "linked/escaped.md",
+      fileContent: "# Escaped",
+    });
+
+    await expect(
+      fs.stat(path.join(outsidePath, "escaped.md")),
+    ).rejects.toMatchObject({ code: "ENOENT" });
     expect(response.status).toBe(400);
   });
 });

@@ -1,19 +1,32 @@
-:root {
+/*
+ * Declared on `:root` and `:host` so the tokens also resolve when the editor
+ * runs inside a shadow root. The frontmatter is a raw text block, so its
+ * defaults follow the code block's content tokens: overriding those restyles
+ * both the same way.
+ */
+:root,
+:host {
   --ck-frontmatter-padding: 1em;
   --ck-frontmatter-font:
     "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
-  --ck-frontmatter-border: initial;
-  --ck-frontmatter-border-focus: none;
-  --ck-frontmatter-box-shadow: initial;
+  --ck-frontmatter-text-color: var(--ck-content-code-block-text-color);
+  --ck-frontmatter-background: var(--ck-content-code-block-background);
+  --ck-frontmatter-border: var(--ck-content-code-block-border-width)
+    var(--ck-content-code-block-border-style)
+    var(--ck-content-code-block-border-color);
+  --ck-frontmatter-border-focus: var(--ck-frontmatter-border);
+  --ck-frontmatter-border-radius: var(--ck-content-code-block-border-radius);
+  --ck-frontmatter-box-shadow: none;
   --ck-frontmatter-outline: none;
-  --ck-frontmatter-background: hsla(0, 0%, 78%, 0.3);
 }
 
 .ck .frontmatter-container > .frontmatter {
   font-family: var(--ck-frontmatter-font);
+  color: var(--ck-frontmatter-text-color);
   padding: var(--ck-frontmatter-padding);
   border: var(--ck-frontmatter-border);
-  box-shadow: var(--ck-frontmatter-border-shadow);
+  border-radius: var(--ck-frontmatter-border-radius);
+  box-shadow: var(--ck-frontmatter-box-shadow);
   outline: var(--ck-frontmatter-outline);
   background-color: var(--ck-frontmatter-background);
 }
@@ -22,7 +35,8 @@
  * Make the focused frontmatter editable look identical to the unfocused one
  * (the widget's own outline still indicates selection). CKEditor otherwise
  * flips the nested editable to a white background, an inner box-shadow and a
- * focus-ring border, which causes a visible flash and a 1px content jump.
+ * focus-ring border, which causes a visible flash. The focus border defaults
+ * to the resting one, so focusing doesn't shift the content either.
  */
 .ck
   .frontmatter.ck-editor__nested-editable.ck-editor__nested-editable_focused:not(
@@ -58,8 +72,10 @@
   display: block;
   white-space: pre;
   font-family: var(--ck-frontmatter-font);
+  color: var(--ck-frontmatter-text-color);
   padding: var(--ck-frontmatter-padding);
   border: var(--ck-frontmatter-border);
+  border-radius: var(--ck-frontmatter-border-radius);
   background-color: var(--ck-frontmatter-background);
   user-select: none;
 }

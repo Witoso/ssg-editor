@@ -46,3 +46,15 @@ test("rejects and reports error when the request itself fails", async () => {
   await expect(saveFile("posts/hello.md", "# Hello")).rejects.toThrow();
   expect(saveStatus.get()).toBe("error");
 });
+
+test("keeps the crashed status when a save finishes after the editor crashed", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("{}", { status: 200 })),
+  );
+  saveStatus.set("crashed");
+
+  await saveFile("posts/hello.md", "# Hello");
+
+  expect(saveStatus.get()).toBe("crashed");
+});

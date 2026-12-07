@@ -34,6 +34,9 @@ jobs:
       - name: Type-check and build
         run: pnpm build
 
+      - name: Plugin type-check
+        run: pnpm --filter @witoso/ckeditor5-frontmatter typecheck
+
       - name: Plugin tests
         run: pnpm --filter @witoso/ckeditor5-frontmatter exec vitest run
 

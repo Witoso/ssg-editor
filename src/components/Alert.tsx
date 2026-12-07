@@ -1,7 +1,7 @@
-import { useRef, useEffect } from "react";
+import { useEffect } from "react";
 
-import SlIcon from "@shoelace-style/shoelace/dist/react/icon/index.js";
-import SlAlert from "@shoelace-style/shoelace/dist/react/alert/index.js";
+import "@shoelace-style/shoelace/dist/components/alert/alert.js";
+import "@shoelace-style/shoelace/dist/components/icon/icon.js";
 import type SlAlertElement from "@shoelace-style/shoelace/dist/components/alert/alert.js";
 
 import AlertIcon from "pixelarticons/svg/square-alert.svg?url";
@@ -15,32 +15,35 @@ interface AlertProps {
   filename?: string;
 }
 
+// Shows the flash message as a Shoelace toast. The alert is built outside
+// React on purpose: toast() moves it into Shoelace's own stack under <body>,
+// and a node React rendered there made unmounting (navigating away) throw
+// removeChild errors. Shoelace removes the alert itself once it hides.
 export function Alert({ error, success, filename }: AlertProps) {
-  const alert = useRef<SlAlertElement>(null);
-
   useEffect(() => {
-    if (error || success) {
-      alert.current?.toast();
+    const message = getFlashMessage({ error, success, filename });
+
+    if (!message) {
+      return;
     }
-  }, [error, success]);
 
-  const message = getFlashMessage({ error, success, filename });
+    const alert = document.createElement("sl-alert") as SlAlertElement;
+    alert.variant = error ? "danger" : "success";
+    alert.duration = 4000;
+    alert.closable = true;
 
-  if (!message) {
-    return null;
-  }
+    const icon = document.createElement("sl-icon");
+    icon.slot = "icon";
+    icon.src = error ? AlertIcon : CheckIcon;
 
-  return (
-    <>
-      <SlAlert
-        ref={alert}
-        variant={error ? "danger" : "success"}
-        duration={4000}
-        closable
-      >
-        <SlIcon slot="icon" src={error ? AlertIcon : CheckIcon} />
-        <strong>{message}</strong>
-      </SlAlert>
-    </>
-  );
+    // textContent, not markup: the message can include a user-typed filename.
+    const text = document.createElement("strong");
+    text.textContent = message;
+
+    alert.append(icon, text);
+    document.body.append(alert);
+    void alert.toast();
+  }, [error, success, filename]);
+
+  return null;
 }

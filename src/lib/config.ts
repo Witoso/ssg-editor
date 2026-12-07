@@ -7,6 +7,8 @@ export type SsgEditorConfig = {
     uploadDir: string;
     publicPath: string;
   };
+  // Extra Host header names to accept, e.g. a reverse proxy's domain.
+  allowedHosts: string[];
 };
 
 type UserConfig = {
@@ -14,6 +16,7 @@ type UserConfig = {
     uploadDir?: unknown;
     publicPath?: unknown;
   };
+  allowedHosts?: unknown;
 };
 
 export const defaultConfig: SsgEditorConfig = {
@@ -21,6 +24,7 @@ export const defaultConfig: SsgEditorConfig = {
     uploadDir: "assets/images",
     publicPath: "/assets/images",
   },
+  allowedHosts: [],
 };
 
 export function findConfigPath(cwd: string = process.cwd()): string | null {
@@ -82,6 +86,11 @@ export function normalizeConfig(userConfig: UserConfig): SsgEditorConfig {
       uploadDir,
       publicPath,
     },
+    allowedHosts: Array.isArray(userConfig.allowedHosts)
+      ? userConfig.allowedHosts.filter(
+          (host): host is string => typeof host === "string" && host !== "",
+        )
+      : [],
   };
 }
 

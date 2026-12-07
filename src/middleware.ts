@@ -1,6 +1,7 @@
 import { defineMiddleware } from "astro:middleware";
 
 import { loadConfig } from "@/lib/config";
+import { getAllowedHostnames, isAllowedHost } from "@/lib/hosts";
 import { resolvePublicImagePath } from "@/lib/images";
 import { getTargetPath } from "@/lib/paths";
 import { imageResponse } from "@/lib/responses";
@@ -9,8 +10,21 @@ import { imageResponse } from "@/lib/responses";
 getTargetPath();
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  const config = await loadConfig();
+
+  // Before anything reads or writes the target folder: reject requests
+  // addressed to a hostname we don't serve on (DNS rebinding).
+  if (
+    !isAllowedHost(
+      context.request.headers.get("host"),
+      getAllowedHostnames(undefined, undefined, config.allowedHosts),
+    )
+  ) {
+    return new Response("Forbidden: unexpected Host header.", { status: 403 });
+  }
+
   context.locals.targetPath = getTargetPath();
-  context.locals.config = await loadConfig();
+  context.locals.config = config;
 
   // Uploaded images live under the configured public path; serve them here
   // so the page routes only deal with markdown.
