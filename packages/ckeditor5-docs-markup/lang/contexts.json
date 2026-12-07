@@ -1,0 +1,14 @@
+{
+  "Save": "Label of the save button in the docs balloon forms.",
+  "Remove": "Label of the remove button in the docs balloon forms.",
+  "Docs snippet": "Tooltip of the toolbar button inserting a docs {@snippet} directive.",
+  "Snippet path": "Label of the snippet path input field in the balloon form.",
+  "Info box": "Tooltip and default option of the docs info-box dropdown.",
+  "Info": "Option in the docs info-box type dropdown.",
+  "Warning": "Option in the docs info-box type dropdown.",
+  "Error": "Option in the docs info-box type dropdown."
+  ,"Inline raw": "Tooltip of the button inserting preserved inline source."
+  ,"Inline source": "Label of the preserved inline source input field."
+  ,"Block raw": "Tooltip of the button inserting a preserved source block."
+  ,"Block source": "Label of the preserved block source input field."
+}

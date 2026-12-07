@@ -15,7 +15,7 @@ Text editor        ✨ SSG Editor ✨              CMS
 ## Installation
 
 > [!IMPORTANT]
-> `npm` or any other package manager is required.
+> Node.js 22.23.4 or newer and `npm` (or another package manager) are required.
 
 Run the command in the terminal. `npm` or any other package manager is required.
 
@@ -51,6 +51,20 @@ ssge path/to/folder --port 8989 --host 0.0.0.0
 unset to keep it loopback-only. There is no login, so anyone who can reach the
 port can read and change the folder's Markdown files.
 
+### CKEditor 5 documentation mode
+
+Use the opt-in documentation mode when editing the CKEditor 5 repository. It
+adds native editing or preservation for `{@link}`, `{@snippet}`, `{@img}`,
+`<info-box>`, `<snippet-footer>`, `<code-switcher>`, and unknown directives:
+
+```sh
+ssge path/to/ckeditor5/docs --mode ckeditor5-docs
+```
+
+The default mode is unchanged. Documentation images referenced by `{@img}` are
+served read-only from the edited checkout through the editor's reserved
+`/__assets/` route.
+
 ## Configuration
 
 SSG Editor reads optional configuration from `.sserc.js` in the edited folder,
@@ -61,8 +75,13 @@ falling back to the directory where you run the `ssge` command.
 
 ```js
 export default {
+  mode: "ckeditor5-docs",
   port: 8989,
   host: "localhost",
+  editor: {
+    stylesheets: ["https://example.com/content.css"],
+    contentClasses: ["article-content"],
+  },
   images: {
     uploadDir: "public/uploads",
     publicPath: "/uploads",
@@ -73,6 +92,8 @@ export default {
 
 `port` and `host` set where the server listens; a `--port` / `--host` flag or
 the `PORT` / `HOST` environment variable takes precedence over the config file.
+The mode can also be set with `SSG_EDITOR_MODE`; precedence is `--mode`, the
+environment variable, `.sserc.js`, then `default`.
 
 Image uploads are written to `uploadDir`, relative to the edited folder. The
 editor inserts URLs using `publicPath`. Images are limited to 20 MB.
@@ -86,6 +107,11 @@ editor behind a reverse proxy with its own domain, list that domain in
 Hidden files and folders (starting with `.`) and `node_modules` are not shown
 in the file tree.
 
+`editor.stylesheets` adds content stylesheets to the editor page, while
+`editor.contentClasses` adds the classes their selectors expect around the
+editable content. For example, the current CKEditor documentation theme uses
+the `b-prose` content class.
+
 ## Development
 
 This project uses `pnpm`.
@@ -98,6 +124,33 @@ pnpm run build
 For local development, `pnpm start` copies `test/fixtures/site` to a temporary
 directory and launches Astro against that copy, using the fixture `.sserc.js`
 config. This keeps editor autosaves out of Vite's watched project files.
+
+To open an original CKEditor 5 documentation checkout with the docs plugins
+and live reload, pass its `docs` directory to the dedicated command:
+
+```sh
+pnpm dev:ckeditor5-docs -- /absolute/path/to/ckeditor5/docs
+```
+
+The dev server prints its local URL. Open a Markdown file from the sidebar;
+source edits in this project reload the editor while saves still target the
+provided checkout.
+
+To check that docs mode loses nothing on save, round-trip every page of a
+CKEditor 5 checkout through the editor:
+
+```sh
+DOCS_CORPUS=/absolute/path/to/ckeditor5 pnpm test:docs-corpus
+```
+
+`DOCS_CORPUS` takes a repository (every `docs` folder in it is read) or a
+docs folder; separate several with `:`. The test fails when a save drops a
+word, a directive or an HTML tag, and reports pages that change again on a
+second save. Markdown formatting may still change (entities such as
+`&nbsp;` become characters, lists are renumbered, escapes are added). Each
+page before and after the save is written to `.vitest/docs-corpus/a` and
+`b`, to read with
+`git diff --no-index .vitest/docs-corpus/a .vitest/docs-corpus/b`.
 
 ## To do
 

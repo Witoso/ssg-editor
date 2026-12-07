@@ -1,0 +1,52 @@
+/*
+ * CKEditor has no info box content tokens, so these are the plugin's own,
+ * declared on `:root, :host` so a docs theme can restyle each type.
+ */
+:root,
+:host {
+  --ck-docs-info-box-border-width: 4px;
+  --ck-docs-info-box-border-radius: var(--ck-content-code-block-border-radius);
+  --ck-docs-info-box-label-color: #174f82;
+  --ck-docs-info-box-accent: #3178c6;
+  --ck-docs-info-box-background: #eef6ff;
+  --ck-docs-info-box-warning-accent: #b66a00;
+  --ck-docs-info-box-warning-background: #fff7e6;
+  --ck-docs-info-box-error-accent: #b42318;
+  --ck-docs-info-box-error-background: #fff0ef;
+}
+
+.ck-content .ck-docs-info-box {
+  position: relative;
+  margin: 1em 0;
+  padding: 1.75em 1em 0.75em;
+  border-inline-start: var(--ck-docs-info-box-border-width) solid
+    var(--ck-docs-info-box-accent);
+  border-radius: var(--ck-docs-info-box-border-radius);
+  background: var(--ck-docs-info-box-background);
+}
+
+.ck-content .ck-docs-info-box::before {
+  position: absolute;
+  inset-block-start: 0.45em;
+  inset-inline-start: 1em;
+  color: var(--ck-docs-info-box-label-color);
+  content: attr(data-type);
+  font-size: 0.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ck-content .ck-docs-info-box:not([data-type])::before,
+.ck-content .ck-docs-info-box[data-type=""]::before {
+  content: "INFO";
+}
+
+.ck-content .ck-docs-info-box[data-type="warning"] {
+  border-inline-start-color: var(--ck-docs-info-box-warning-accent);
+  background: var(--ck-docs-info-box-warning-background);
+}
+
+.ck-content .ck-docs-info-box[data-type="error"] {
+  border-inline-start-color: var(--ck-docs-info-box-error-accent);
+  background: var(--ck-docs-info-box-error-background);
+}

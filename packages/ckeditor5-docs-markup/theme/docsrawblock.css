@@ -1,0 +1,48 @@
+/*
+ * Declared on `:root` and `:host` so the tokens also resolve inside a shadow
+ * root. Raw docs source reads like code, so the defaults follow the code
+ * block and inline code content tokens: overriding those restyles both.
+ */
+:root,
+:host {
+  --ck-docs-raw-font:
+    "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+  --ck-docs-raw-text-color: var(--ck-content-code-block-text-color);
+  --ck-docs-raw-background: var(--ck-content-code-block-background);
+  --ck-docs-raw-border: var(--ck-content-code-block-border-width)
+    var(--ck-content-code-block-border-style)
+    var(--ck-content-code-block-border-color);
+  --ck-docs-raw-border-radius: var(--ck-content-code-block-border-radius);
+  --ck-docs-raw-inline-background: var(
+    --ck-content-inline-code-background-color
+  );
+}
+
+.ck-content .ck-docs-raw-block {
+  position: relative;
+  margin: 1em 0;
+}
+
+.ck-content .ck-docs-raw-block__source {
+  margin: 0;
+  padding: 0.75em;
+  border: var(--ck-docs-raw-border);
+  border-radius: var(--ck-docs-raw-border-radius);
+  background: var(--ck-docs-raw-background);
+  color: var(--ck-docs-raw-text-color);
+  font-family: var(--ck-docs-raw-font);
+  font-size: 0.85em;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.ck-content .ck-docs-raw-inline {
+  display: inline-block;
+  padding: 0.1em 0.25em;
+  border-radius: var(--ck-docs-raw-border-radius);
+  background: var(--ck-docs-raw-inline-background);
+  color: var(--ck-docs-raw-text-color);
+  font-family: var(--ck-docs-raw-font);
+  line-height: 1.3;
+  vertical-align: baseline;
+}

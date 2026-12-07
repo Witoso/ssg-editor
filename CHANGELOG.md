@@ -3,6 +3,29 @@
 All notable changes to `@witoso/ssg-editor` are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+- Added opt-in `ckeditor5-docs` mode via CLI, environment, or `.sserc.js`.
+- Added CKEditor plugins for docs links, snippets, images, editable info boxes,
+  configured raw custom tags, and unknown directive preservation.
+- Added jailed read-only serving for docs image assets, including sandboxed
+  SVG responses.
+- Added regression coverage based on a pinned excerpt from the official
+  CKEditor 5 documentation repository.
+- Added configurable editor content stylesheets/classes through `.sserc.js`.
+- Raw documentation source now uses selectable inline/block widgets with
+  insertion controls and unclipped block type-around buttons.
+- Docs mode no longer drops content on save: raw HTML blocks, `ck:*`
+  components, HTML comments, `<kbd>` and other inline tags, nested info boxes
+  and linked images all survive. Checked against all 419 pages of the
+  CKEditor 5 documentation with the new `pnpm test:docs-corpus`.
+- Code blocks keep their fence language (`js`, `ts`, `bash`, `vue`, …)
+  instead of saving it as `plaintext`; a fence without a language stays
+  without one.
+- Headings 4 to 6, inline images and linked images (`[![badge](…)](…)`) are
+  supported, so they no longer turn into paragraphs, split paragraphs, or
+  lose their link.
+
 ## 0.7.0 (2026-12-06)
 
 ### Breaking changes

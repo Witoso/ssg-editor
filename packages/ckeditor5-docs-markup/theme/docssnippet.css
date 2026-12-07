@@ -1,0 +1,39 @@
+/*
+ * A minimal card matching the frontmatter widget: both default to the code
+ * block content tokens. Declared on `:root, :host` for shadow roots.
+ */
+:root,
+:host {
+  --ck-docs-snippet-text-color: var(--ck-content-code-block-text-color);
+  --ck-docs-snippet-background: var(--ck-content-code-block-background);
+  --ck-docs-snippet-border: var(--ck-content-code-block-border-width)
+    var(--ck-content-code-block-border-style)
+    var(--ck-content-code-block-border-color);
+  --ck-docs-snippet-border-radius: var(--ck-content-code-block-border-radius);
+}
+
+.ck-content .ck-docs-snippet {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding: 0.8em 1em;
+  margin: 0.9em 0;
+  border: var(--ck-docs-snippet-border);
+  border-radius: var(--ck-docs-snippet-border-radius);
+  background-color: var(--ck-docs-snippet-background);
+  color: var(--ck-docs-snippet-text-color);
+}
+
+.ck-content .ck-docs-snippet__label {
+  font-size: 0.75em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+.ck-content .ck-docs-snippet__path {
+  font-family: monospace;
+  font-size: 0.9em;
+}

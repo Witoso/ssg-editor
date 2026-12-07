@@ -1,0 +1,58 @@
+{
+  "plugins": [
+    {
+      "name": "Docs markdown",
+      "className": "DocsMarkdown",
+      "description": "Base plugin extending the Markdown data processor with the CKEditor 5 docs directive round-trip."
+    },
+    {
+      "name": "Docs link",
+      "className": "DocsLink",
+      "description": "Maps the {@link} directive to CKEditor's native link feature and back.",
+      "requires": ["Link"]
+    },
+    {
+      "name": "Docs snippet",
+      "className": "DocsSnippet",
+      "description": "The {@snippet} directive shown as a card widget with an editable path.",
+      "uiComponents": [
+        {
+          "name": "docsSnippet",
+          "type": "Button"
+        }
+      ]
+    },
+    {
+      "name": "Docs image",
+      "className": "DocsImage",
+      "description": "The {@img} directive rendered as a real image on top of the image block feature.",
+      "requires": ["ImageBlock"]
+    },
+    {
+      "name": "Docs info box",
+      "className": "DocsInfoBox",
+      "description": "Editable <info-box> containers from the CKEditor 5 docs markdown dialect.",
+      "uiComponents": [
+        {
+          "name": "docsInfoBox",
+          "type": "Dropdown"
+        }
+      ]
+    },
+    {
+      "name": "Docs raw block",
+      "className": "DocsRawBlock",
+      "description": "Selectable preserve-only widgets for custom docs tags and unknown directives.",
+      "uiComponents": [
+        {
+          "name": "docsRawInline",
+          "type": "Button"
+        },
+        {
+          "name": "docsRawBlock",
+          "type": "Button"
+        }
+      ]
+    }
+  ]
+}

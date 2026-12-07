@@ -42,3 +42,12 @@ jobs:
 
       - name: Plugin build
         run: pnpm --filter @witoso/ckeditor5-frontmatter build
+
+      - name: Docs plugin type-check
+        run: pnpm --filter @witoso/ckeditor5-docs-markup typecheck
+
+      - name: Docs plugin tests
+        run: pnpm --filter @witoso/ckeditor5-docs-markup exec vitest run
+
+      - name: Docs plugin build
+        run: pnpm --filter @witoso/ckeditor5-docs-markup build

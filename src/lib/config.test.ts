@@ -41,6 +41,11 @@ describe("config", () => {
         },
       }),
     ).toEqual({
+      mode: "default",
+      editor: {
+        stylesheets: [],
+        contentClasses: [],
+      },
       images: {
         uploadDir: "public/media",
         publicPath: "/media",
@@ -120,11 +125,38 @@ describe("config", () => {
     );
 
     await expect(loadConfig(configPath)).resolves.toEqual({
+      mode: "default",
+      editor: {
+        stylesheets: [],
+        contentClasses: [],
+      },
       images: {
         uploadDir: "static/uploads",
         publicPath: "/uploads",
       },
       allowedHosts: [],
+    });
+  });
+
+  test("normalizes a docs editor mode", () => {
+    expect(normalizeConfig({ mode: "ckeditor5-docs" }).mode).toBe(
+      "ckeditor5-docs",
+    );
+  });
+
+  test("normalizes editor stylesheets and content classes", () => {
+    expect(
+      normalizeConfig({
+        editor: {
+          stylesheets: [" /docs.css ", "", "/docs.css", 42],
+          contentClasses: ["b-prose", "invalid class", "docs-content"],
+        },
+      }),
+    ).toMatchObject({
+      editor: {
+        stylesheets: ["/docs.css"],
+        contentClasses: ["b-prose", "docs-content"],
+      },
     });
   });
 });
