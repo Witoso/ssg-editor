@@ -3,9 +3,10 @@
 import { spawn } from "child_process";
 import { createServer } from "net";
 import { fileURLToPath, pathToFileURL } from "url";
-import { basename, dirname, join, resolve } from "path";
+import { dirname, join, resolve } from "path";
 import { existsSync, statSync } from "fs";
 import { resolveEditorMode } from "./editor-modes.js";
+import { resolveServeTarget } from "./serve-target.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -55,8 +56,8 @@ if (!existsSync(absoluteTargetPath)) {
   process.exit(1);
 }
 
-// Pointing ssge at a file serves the file's parent folder and prints a URL
-// that opens the file directly in the editor.
+// Pointing ssge at a file serves its project folder and prints a URL that
+// opens the file directly in the editor (see serve-target.js).
 const targetIsFile = statSync(absoluteTargetPath).isFile();
 
 if (targetIsFile && !absoluteTargetPath.endsWith(".md")) {
@@ -66,12 +67,9 @@ if (targetIsFile && !absoluteTargetPath.endsWith(".md")) {
   process.exit(1);
 }
 
-const folderPath = targetIsFile
-  ? dirname(absoluteTargetPath)
-  : absoluteTargetPath;
-const openPagePath = targetIsFile
-  ? `/${encodeURIComponent(basename(absoluteTargetPath))}`
-  : "";
+const { folderPath, openPagePath } = resolveServeTarget(absoluteTargetPath, {
+  isFile: targetIsFile,
+});
 
 const configCandidates = [
   join(folderPath, ".sserc.js"),

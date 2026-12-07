@@ -5,9 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
-- `ssge` now accepts a Markdown file path: it serves the file's parent folder
-  and prints a URL that opens that file directly in the editor. Non-Markdown
-  files are rejected with a clear error.
+- `ssge` now accepts a Markdown file path and prints a URL that opens that file
+  directly in the editor. It serves the nearest folder above the file with a
+  `.sserc.js` (stopping at the repository root), or the file's own folder
+  without one, so the config and the file tree match the project.
+  Non-Markdown files are rejected with a clear error.
 - Added opt-in `ckeditor5-docs` mode via CLI, environment, or `.sserc.js`.
 - Added CKEditor plugins for docs links, snippets, images, editable info boxes,
   configured raw custom tags, and unknown directive preservation.

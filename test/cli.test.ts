@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -47,6 +47,56 @@ test("URL-encodes the file name in the printed URL", async () => {
 
   expect(stdout).toContain(
     `SSG Editor is running at http://localhost:${port}/my%20post.md`,
+  );
+});
+
+test("serves the nearest folder with a .sserc.js and opens the file by its path from there", async () => {
+  tempDir = await mkdtemp(join(tmpdir(), "ssge-cli-"));
+  const docsPath = join(tempDir, "docs");
+  await mkdir(join(docsPath, "features", "deep dive"), { recursive: true });
+  await writeFile(
+    join(docsPath, ".sserc.js"),
+    'export default { mode: "ckeditor5-docs" };\n',
+  );
+  await writeFile(
+    join(docsPath, "features", "deep dive", "link.md"),
+    "# Link\n",
+  );
+  const port = await getFreePort();
+
+  child = runCli([
+    join(docsPath, "features", "deep dive", "link.md"),
+    "--port",
+    String(port),
+  ]);
+  const stdout = await waitForOutput(child, "is running at");
+
+  expect(stdout).toContain(`Starting SSG Editor for folder: ${docsPath}\n`);
+  expect(stdout).toContain("Editor mode: ckeditor5-docs\n");
+  expect(stdout).toContain(`Using config: ${join(docsPath, ".sserc.js")}\n`);
+  expect(stdout).toContain(
+    `SSG Editor is running at http://localhost:${port}/features/deep%20dive/link.md`,
+  );
+});
+
+test("does not look for a .sserc.js above the repository root", async () => {
+  tempDir = await mkdtemp(join(tmpdir(), "ssge-cli-"));
+  const repoPath = join(tempDir, "repo");
+  await writeFile(join(tempDir, ".sserc.js"), "export default {};\n");
+  await mkdir(join(repoPath, ".git"), { recursive: true });
+  await mkdir(join(repoPath, "posts"));
+  await writeFile(join(repoPath, "posts", "hello.md"), "# Hello\n");
+  const port = await getFreePort();
+
+  child = runCli([join(repoPath, "posts", "hello.md"), "--port", String(port)]);
+  const stdout = await waitForOutput(child, "is running at");
+
+  expect(stdout).toContain(
+    `Starting SSG Editor for folder: ${join(repoPath, "posts")}\n`,
+  );
+  expect(stdout).not.toContain("Using config:");
+  expect(stdout).toContain(
+    `SSG Editor is running at http://localhost:${port}/hello.md`,
   );
 });
 

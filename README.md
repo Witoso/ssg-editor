@@ -40,11 +40,14 @@ SSG Editor is running at http://localhost:4321
 Navigate to this page in the browser. Create new files or edit the current markdown ones in this folder.
 
 You can also point `ssge` at a single Markdown file. The editor serves the
-file's folder and prints a URL that opens the file directly:
+file's project folder (the nearest folder above it with a `.sserc.js`, without
+going past the repository root) or, without a config, the file's own folder. It
+prints a URL that opens the file directly:
 
 ```sh
-ssge path/to/folder/post.md
-# SSG Editor is running at http://localhost:4321/post.md
+ssge path/to/docs/features/link.md
+# With path/to/docs/.sserc.js:
+# SSG Editor is running at http://localhost:4321/features/link.md
 ```
 
 The default port is `4321` and the server only listens on `localhost`. Override
