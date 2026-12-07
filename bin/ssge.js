@@ -4,8 +4,9 @@ import { spawn } from "child_process";
 import { createServer } from "net";
 import { fileURLToPath, pathToFileURL } from "url";
 import { dirname, join, resolve } from "path";
-import { existsSync } from "fs";
+import { existsSync, statSync } from "fs";
 import { resolveEditorMode } from "./editor-modes.js";
+import { resolveServeTarget } from "./serve-target.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -19,14 +20,14 @@ const cliMode = takeFlagValue("--mode");
 
 if (cliPort !== undefined && !/^\d+$/.test(cliPort)) {
   console.error(
-    "Please provide a valid port number: ssge <path_to_folder> --port <port>",
+    "Please provide a valid port number: ssge <path> --port <port>",
   );
   process.exit(1);
 }
 
 if (cliHost !== undefined && (cliHost === "" || cliHost.startsWith("-"))) {
   console.error(
-    "Please provide a host to listen on: ssge <path_to_folder> --host <address>",
+    "Please provide a host to listen on: ssge <path> --host <address>",
   );
   process.exit(1);
 }
@@ -42,24 +43,40 @@ const targetPath = args[0];
 
 if (!targetPath) {
   console.error(
-    "Please provide a path to the folder: ssge <path_to_folder> [--port <port>] [--host <address>] [--mode <mode>]",
+    "Please provide a path to a folder or Markdown file: ssge <path> [--port <port>] [--host <address>] [--mode <mode>]",
   );
   process.exit(1);
 }
 
 // Resolve the absolute path
 const absoluteTargetPath = resolve(targetPath);
-const configCandidates = [
-  join(absoluteTargetPath, ".sserc.js"),
-  join(process.cwd(), ".sserc.js"),
-];
-const resolvedConfigPath =
-  configCandidates.find((candidate) => existsSync(candidate)) ?? "";
 
 if (!existsSync(absoluteTargetPath)) {
   console.error(`The path "${absoluteTargetPath}" does not exist`);
   process.exit(1);
 }
+
+// Pointing ssge at a file serves its project folder and prints a URL that
+// opens the file directly in the editor (see serve-target.js).
+const targetIsFile = statSync(absoluteTargetPath).isFile();
+
+if (targetIsFile && !absoluteTargetPath.endsWith(".md")) {
+  console.error(
+    `"${absoluteTargetPath}" is not a Markdown file. Point ssge at a .md file or a folder.`,
+  );
+  process.exit(1);
+}
+
+const { folderPath, openPagePath } = resolveServeTarget(absoluteTargetPath, {
+  isFile: targetIsFile,
+});
+
+const configCandidates = [
+  join(folderPath, ".sserc.js"),
+  join(process.cwd(), ".sserc.js"),
+];
+const resolvedConfigPath =
+  configCandidates.find((candidate) => existsSync(candidate)) ?? "";
 
 const config = await loadConfig(resolvedConfigPath);
 
@@ -80,7 +97,7 @@ try {
 // Get the absolute path to the dist directory
 const distPath = join(__dirname, "..", "dist");
 
-console.log(`Starting SSG Editor for folder: ${absoluteTargetPath}`);
+console.log(`Starting SSG Editor for folder: ${folderPath}`);
 console.log(`Editor mode: ${mode}`);
 if (resolvedConfigPath) {
   console.log(`Using config: ${resolvedConfigPath}`);
@@ -96,7 +113,7 @@ if (!(await isPortAvailable(host, port))) {
   process.exit(1);
 }
 
-console.log(`SSG Editor is running at http://${host}:${port}`);
+console.log(`SSG Editor is running at http://${host}:${port}${openPagePath}`);
 
 if (["0.0.0.0", "::", "[::]"].includes(host)) {
   console.warn(
@@ -118,7 +135,7 @@ const server = spawn(
       ...process.env,
       HOST: host,
       PORT: port,
-      TARGET_PATH: absoluteTargetPath,
+      TARGET_PATH: folderPath,
       SSG_EDITOR_CONFIG_PATH: resolvedConfigPath,
       SSG_EDITOR_MODE: mode,
     },
