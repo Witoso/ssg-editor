@@ -1,8 +1,14 @@
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
+import { resolveMode, type EditorMode } from "./modes";
 
 export type SsgEditorConfig = {
+  mode: EditorMode;
+  editor: {
+    stylesheets: string[];
+    contentClasses: string[];
+  };
   images: {
     uploadDir: string;
     publicPath: string;
@@ -12,6 +18,11 @@ export type SsgEditorConfig = {
 };
 
 type UserConfig = {
+  mode?: unknown;
+  editor?: {
+    stylesheets?: unknown;
+    contentClasses?: unknown;
+  };
   images?: {
     uploadDir?: unknown;
     publicPath?: unknown;
@@ -20,6 +31,11 @@ type UserConfig = {
 };
 
 export const defaultConfig: SsgEditorConfig = {
+  mode: "default",
+  editor: {
+    stylesheets: [],
+    contentClasses: [],
+  },
   images: {
     uploadDir: "assets/images",
     publicPath: "/assets/images",
@@ -82,6 +98,13 @@ export function normalizeConfig(userConfig: UserConfig): SsgEditorConfig {
   );
 
   return {
+    mode: resolveMode(userConfig.mode),
+    editor: {
+      stylesheets: stringArray(userConfig.editor?.stylesheets),
+      contentClasses: stringArray(userConfig.editor?.contentClasses).filter(
+        (className) => /^-?[_a-zA-Z]+[_a-zA-Z0-9-]*$/.test(className),
+      ),
+    },
     images: {
       uploadDir,
       publicPath,
@@ -92,6 +115,21 @@ export function normalizeConfig(userConfig: UserConfig): SsgEditorConfig {
         )
       : [],
   };
+}
+
+function stringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return [
+    ...new Set(
+      value
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 function stringOrDefault(value: unknown, fallback: string): string {

@@ -9,24 +9,29 @@ import {
   type Locale,
 } from "ckeditor5";
 
+export type DocsFormViewOptions = {
+  fieldLabel: string;
+  withRemoveButton: boolean;
+};
+
 /**
- * A minimal balloon form for editing a docs link: one target field plus
- * Save and Remove buttons. Fires `submit` (via the form element), `cancel`
- * (Esc), and exposes `removeButton` for the unlink action.
+ * A minimal balloon form shared by the docs features: one text field plus
+ * Save and (optionally) Remove buttons. Fires `submit` (via the form
+ * element) and `cancel` (Esc).
  */
-export default class DocsLinkFormView extends View {
+export default class DocsFormView extends View {
   public readonly targetInput: LabeledFieldView<InputTextView>;
   public readonly saveButton: ButtonView;
-  public readonly removeButton: ButtonView;
+  public readonly removeButton: ButtonView | null;
   public readonly keystrokes = new KeystrokeHandler();
 
-  public constructor(locale: Locale) {
+  public constructor(locale: Locale, options: DocsFormViewOptions) {
     super(locale);
 
     const t = locale.t;
 
     this.targetInput = new LabeledFieldView(locale, createLabeledInputText);
-    this.targetInput.label = t("Link target");
+    this.targetInput.label = options.fieldLabel;
 
     this.saveButton = new ButtonView(locale);
     this.saveButton.set({
@@ -36,20 +41,29 @@ export default class DocsLinkFormView extends View {
       class: "ck-button-save",
     });
 
-    this.removeButton = new ButtonView(locale);
-    this.removeButton.set({
-      label: t("Remove"),
-      withText: true,
-      class: "ck-button-cancel",
-    });
+    this.removeButton = options.withRemoveButton
+      ? new ButtonView(locale)
+      : null;
+
+    if (this.removeButton) {
+      this.removeButton.set({
+        label: t("Remove"),
+        withText: true,
+        class: "ck-button-cancel",
+      });
+    }
 
     this.setTemplate({
       tag: "form",
       attributes: {
-        class: ["ck", "ck-docs-link-form"],
+        class: ["ck", "ck-docs-form"],
         tabindex: "-1",
       },
-      children: [this.targetInput, this.saveButton, this.removeButton],
+      children: [
+        this.targetInput,
+        this.saveButton,
+        ...(this.removeButton ? [this.removeButton] : []),
+      ],
     });
 
     this.keystrokes.set("Esc", (_data, cancel) => {

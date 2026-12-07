@@ -11,15 +11,21 @@ import ExpandSidebarIcon from "pixelarticons/svg/arrow-bar-right.svg?url";
 
 interface Props {
   title?: string;
+  stylesheets?: string[];
 }
 
-const { title } = Astro.props;
+const { title, stylesheets = [] } = Astro.props;
 
 const { error, success, filename } = readFlash(Astro.cookies);
 ---
 
-<Layout title={title ? `${title} — SSG Editor` : "SSG Editor"}>
-  <header class="flex justify-between h-12 items-center border-b-2 border-black bg-background">
+<Layout
+  title={title ? `${title} — SSG Editor` : "SSG Editor"}
+  stylesheets={stylesheets}
+>
+  <header
+    class="flex justify-between h-12 items-center border-b-2 border-black bg-background"
+  >
     <h1 class="truncate px-3 text-xl font-mono font-bold tracking-tight">
       SSG Editor
     </h1>

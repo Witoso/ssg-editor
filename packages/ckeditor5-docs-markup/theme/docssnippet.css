@@ -1,0 +1,26 @@
+/* Minimal card matching the frontmatter widget aesthetic. */
+.ck-content .ck-docs-snippet {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding: var(--ck-spacing-large, 0.8em);
+  margin: 0.9em 0;
+  border: 1px solid var(--ck-color-base-border, #ccced1);
+  border-radius: var(--ck-border-radius, 2px);
+  background-color: var(--ck-color-base-foreground, #fafafa);
+}
+
+.ck-content .ck-docs-snippet__label {
+  font-size: 0.75em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ck-color-base-text, #333);
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+.ck-content .ck-docs-snippet__path {
+  font-family: monospace;
+  font-size: 0.9em;
+}

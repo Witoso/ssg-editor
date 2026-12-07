@@ -1,0 +1,33 @@
+.ck-content .ck-docs-info-box {
+  position: relative;
+  margin: 1em 0;
+  padding: 1.75em 1em 0.75em;
+  border-inline-start: 4px solid #3178c6;
+  background: #eef6ff;
+}
+
+.ck-content .ck-docs-info-box::before {
+  position: absolute;
+  inset-block-start: 0.45em;
+  inset-inline-start: 1em;
+  color: #174f82;
+  content: attr(data-type);
+  font-size: 0.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ck-content .ck-docs-info-box:not([data-type])::before,
+.ck-content .ck-docs-info-box[data-type=""]::before {
+  content: "INFO";
+}
+
+.ck-content .ck-docs-info-box[data-type="warning"] {
+  border-inline-start-color: #b66a00;
+  background: #fff7e6;
+}
+
+.ck-content .ck-docs-info-box[data-type="error"] {
+  border-inline-start-color: #b42318;
+  background: #fff0ef;
+}

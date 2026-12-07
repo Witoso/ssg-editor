@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.js",
+    "dev:ckeditor5-docs": "node scripts/dev.js --mode ckeditor5-docs",
     "start": "node scripts/dev.js",
     "build": "astro check && astro build",
     "test": "vitest run",

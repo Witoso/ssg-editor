@@ -5,6 +5,7 @@ import { createServer } from "net";
 import { fileURLToPath, pathToFileURL } from "url";
 import { dirname, join, resolve } from "path";
 import { existsSync } from "fs";
+import { resolveEditorMode } from "./editor-modes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -14,6 +15,7 @@ const args = process.argv.slice(2);
 // CLI flags take precedence over env vars, the config file, and defaults.
 const cliPort = takeFlagValue("--port");
 const cliHost = takeFlagValue("--host");
+const cliMode = takeFlagValue("--mode");
 
 if (cliPort !== undefined && !/^\d+$/.test(cliPort)) {
   console.error(
@@ -29,11 +31,18 @@ if (cliHost !== undefined && (cliHost === "" || cliHost.startsWith("-"))) {
   process.exit(1);
 }
 
+if (cliMode === "") {
+  console.error(
+    "Please provide an editor mode: ssge <path_to_folder> --mode ckeditor5-docs",
+  );
+  process.exit(1);
+}
+
 const targetPath = args[0];
 
 if (!targetPath) {
   console.error(
-    "Please provide a path to the folder: ssge <path_to_folder> [--port <port>] [--host <address>]",
+    "Please provide a path to the folder: ssge <path_to_folder> [--port <port>] [--host <address>] [--mode <mode>]",
   );
   process.exit(1);
 }
@@ -59,11 +68,20 @@ const port =
   cliPort ?? process.env.PORT ?? normalizePort(config.port) ?? "4321";
 const host =
   cliHost ?? process.env.HOST ?? normalizeHost(config.host) ?? "localhost";
+let mode;
+
+try {
+  mode = resolveEditorMode(cliMode, process.env.SSG_EDITOR_MODE, config.mode);
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
 
 // Get the absolute path to the dist directory
 const distPath = join(__dirname, "..", "dist");
 
 console.log(`Starting SSG Editor for folder: ${absoluteTargetPath}`);
+console.log(`Editor mode: ${mode}`);
 if (resolvedConfigPath) {
   console.log(`Using config: ${resolvedConfigPath}`);
 }
@@ -102,6 +120,7 @@ const server = spawn(
       PORT: port,
       TARGET_PATH: absoluteTargetPath,
       SSG_EDITOR_CONFIG_PATH: resolvedConfigPath,
+      SSG_EDITOR_MODE: mode,
     },
     stdio: ["inherit", "pipe", "pipe"],
   },

@@ -1,14 +1,14 @@
 import {
   _getModelData,
   _setModelData,
+  Bold,
   ClassicEditor,
-  ContextualBalloon,
+  Code,
+  CodeBlock,
   Essentials,
   Heading,
   Italic,
-  Bold,
-  Code,
-  CodeBlock,
+  Link,
   List,
   Markdown,
   Paragraph,
@@ -19,7 +19,6 @@ import { Frontmatter } from "@witoso/ckeditor5-frontmatter";
 
 import { DocsLink, DocsMarkdown } from "../src/index.js";
 import DocsMarkdownDataProcessor from "../src/docsmarkdowndataprocessor.js";
-import type DocsLinkFormView from "../src/docslinkformview.js";
 
 describe("DocsLink", () => {
   let domElement: HTMLElement, editor: ClassicEditor;
@@ -42,7 +41,7 @@ describe("DocsLink", () => {
         DocsLink,
         ...extraPlugins,
       ],
-      toolbar: ["docsLink"],
+      toolbar: ["link"],
       licenseKey: "GPL",
     });
   }
@@ -55,16 +54,18 @@ describe("DocsLink", () => {
   describe("plugin", () => {
     beforeEach(() => createEditor());
 
-    it("should be named", () => {
+    it("loads the docs processor and native Link feature", () => {
       expect(DocsLink.pluginName).toBe("DocsLink");
-    });
-
-    it("loads the DocsMarkdown base plugin", () => {
       expect(editor.plugins.get("DocsMarkdown")).toBeInstanceOf(DocsMarkdown);
+      expect(editor.plugins.get("Link")).toBeInstanceOf(Link);
+      expect(editor.data.processor).toBeInstanceOf(DocsMarkdownDataProcessor);
     });
 
-    it("wraps the data processor", () => {
-      expect(editor.data.processor).toBeInstanceOf(DocsMarkdownDataProcessor);
+    it("uses only the native link UI", () => {
+      expect(editor.ui.componentFactory.has("link")).toBe(true);
+      expect(editor.ui.componentFactory.has("docsLink")).toBe(false);
+      expect(editor.commands.get("link")).toBeDefined();
+      expect(editor.commands.get("docsLink")).toBeUndefined();
     });
   });
 
@@ -91,9 +92,6 @@ describe("DocsLink", () => {
         "See _italic_ and {@link features/x label}.",
       ],
       [
-        // The `javascript` language id is one CodeBlock knows by default;
-        // mapping the docs' short aliases (```js) is editor configuration,
-        // not this plugin's job.
         "directives in fenced code stay literal",
         "```javascript\n// {@link features/x}\n```",
       ],
@@ -105,6 +103,25 @@ describe("DocsLink", () => {
       editor.setData(editor.getData());
 
       expect(editor.getData()).toBe(content);
+    });
+
+    it.each([
+      ["external URL", "See [CKEditor](https://ckeditor.com/)."],
+      ["email URL", "Email [support](mailto:support@example.com)."],
+      ["fragment", "Jump to [setup](#setup)."],
+      ["root-relative", "Open [asset](/assets/file.zip)."],
+      ["dot-relative", "Open [next](./next.md)."],
+      ["parent-relative", "Open [parent](../index.md)."],
+    ])("keeps a regular Markdown %s", (_name, content) => {
+      editor.setData(content);
+
+      expect(editor.getData()).toBe(content);
+    });
+
+    it("normalizes a bare docs path in a Markdown link to the docs directive", () => {
+      editor.setData("See [link](features/link).");
+
+      expect(editor.getData()).toBe("See {@link features/link link}.");
     });
 
     it("round-trips a link inside a list item", () => {
@@ -119,15 +136,15 @@ describe("DocsLink", () => {
       expect(editor.getData()).toBe("{@link features/x}");
     });
 
-    it("upcasts the directive to a docsLinkTarget text attribute", () => {
+    it("upcasts the directive to the native linkHref text attribute", () => {
       editor.setData("See {@link features/x} now.");
 
       expect(_getModelData(editor.model, { withoutSelection: true })).toBe(
-        '<paragraph>See <$text docsLinkTarget="features/x">features/x</$text> now.</paragraph>',
+        '<paragraph>See <$text linkHref="features/x">features/x</$text> now.</paragraph>',
       );
     });
 
-    it("renders the link with a distinct class in the editing view", () => {
+    it("renders through the native link editing conversion", () => {
       editor.setData("See {@link features/x} now.");
 
       const paragraph = editor.editing.view.document
@@ -135,15 +152,14 @@ describe("DocsLink", () => {
         .getChild(0) as unknown as {
         getChildren(): Iterable<{
           is(type: string, name?: string): boolean;
-          hasClass?(name: string): boolean;
+          getAttribute(name: string): unknown;
         }>;
       };
       const anchor = [...paragraph.getChildren()].find((child) =>
         child.is("element", "a"),
       );
 
-      expect(anchor).toBeDefined();
-      expect(anchor!.hasClass!("ck-docs-link")).toBe(true);
+      expect(anchor?.getAttribute("href")).toBe("features/x");
     });
   });
 
@@ -181,45 +197,39 @@ describe("DocsLink", () => {
       expect(editor.getData()).toBe("## Custom\n\nSee {@link features/x}.");
     });
 
-    it.each([["Frontmatter first"], ["DocsLink first"]])(
-      "round-trips frontmatter plus docs links (%s)",
-      async (order) => {
-        await createEditor(
-          order === "Frontmatter first" ? [Frontmatter] : [Frontmatter],
-        );
+    it("round-trips frontmatter plus docs links", async () => {
+      await createEditor([Frontmatter]);
 
-        const content =
-          "---\ntitle: Guide\n---\n\nSee {@link features/x Custom label}.";
+      const content =
+        "---\ntitle: Guide\n---\n\nSee {@link features/x Custom label}.";
 
-        editor.setData(content);
+      editor.setData(content);
 
-        expect(editor.getData()).toBe(content);
-      },
-    );
+      expect(editor.getData()).toBe(content);
+    });
   });
 
-  describe("commands", () => {
+  describe("native commands", () => {
     beforeEach(() => createEditor());
 
-    it("inserts a target-only link at a collapsed selection", () => {
+    it("inserts a docs target at a collapsed selection", () => {
       _setModelData(editor.model, "<paragraph>Before []</paragraph>");
 
-      editor.execute("docsLink", "features/x");
+      editor.execute("link", "features/x");
 
       expect(editor.getData()).toBe("Before {@link features/x}");
     });
 
-    it("applies the link attribute to a non-collapsed selection", () => {
+    it("applies a docs target to a non-collapsed selection", () => {
       _setModelData(editor.model, "<paragraph>Some [label] here.</paragraph>");
 
-      editor.execute("docsLink", "features/y");
+      editor.execute("link", "features/y");
 
       expect(editor.getData()).toBe("Some {@link features/y label} here.");
     });
 
-    it("updates the whole link when executed inside an existing link", () => {
+    it("updates an existing docs link", () => {
       editor.setData("See {@link features/x Custom label}.");
-
       const paragraph = editor.model.document.getRoot()!.getChild(0);
 
       editor.model.change((writer) => {
@@ -228,14 +238,13 @@ describe("DocsLink", () => {
         );
       });
 
-      editor.execute("docsLink", "features/z");
+      editor.execute("link", "features/z");
 
       expect(editor.getData()).toBe("See {@link features/z Custom label}.");
     });
 
-    it("exposes the current target as the command value", () => {
+    it("exposes the docs target through the native command", () => {
       editor.setData("See {@link features/x label}.");
-
       const paragraph = editor.model.document.getRoot()!.getChild(0);
 
       editor.model.change((writer) => {
@@ -244,12 +253,11 @@ describe("DocsLink", () => {
         );
       });
 
-      expect(editor.commands.get("docsLink")!.value).toBe("features/x");
+      expect(editor.commands.get("link")!.value).toBe("features/x");
     });
 
-    it("removes the link but keeps the label text on docsUnlink", () => {
+    it("unlinks through the native command and keeps the label", () => {
       editor.setData("See {@link features/x label}.");
-
       const paragraph = editor.model.document.getRoot()!.getChild(0);
 
       editor.model.change((writer) => {
@@ -258,102 +266,17 @@ describe("DocsLink", () => {
         );
       });
 
-      editor.execute("docsUnlink");
+      editor.execute("unlink");
 
       expect(editor.getData()).toBe("See label.");
     });
-  });
 
-  describe("UI", () => {
-    beforeEach(() => createEditor());
+    it("creates regular Markdown links for external targets", () => {
+      _setModelData(editor.model, "<paragraph>Visit [CKEditor]</paragraph>");
 
-    function setCaretInsideLink() {
-      const paragraph = editor.model.document.getRoot()!.getChild(0);
+      editor.execute("link", "https://ckeditor.com/");
 
-      editor.model.change((writer) => {
-        writer.setSelection(
-          writer.createPositionAt(paragraph as ModelElement, 6),
-        );
-      });
-    }
-
-    function getForm(): DocsLinkFormView {
-      const balloon = editor.plugins.get(ContextualBalloon);
-
-      return balloon.visibleView as DocsLinkFormView;
-    }
-
-    it("registers the toolbar button", () => {
-      expect(editor.ui.componentFactory.has("docsLink")).toBe(true);
-    });
-
-    it("shows the form with the current target when the caret enters a link", () => {
-      editor.setData("See {@link features/x label}.");
-
-      setCaretInsideLink();
-
-      const form = getForm();
-
-      expect(form).not.toBeNull();
-      expect(form.targetInput.fieldView.value).toBe("features/x");
-    });
-
-    it("hides the form when the caret leaves the link", () => {
-      editor.setData("See {@link features/x label}. After");
-
-      setCaretInsideLink();
-
-      const paragraph = editor.model.document.getRoot()!.getChild(0);
-
-      editor.model.change((writer) => {
-        writer.setSelection(
-          writer.createPositionAt(paragraph as ModelElement, "end"),
-        );
-      });
-
-      expect(editor.plugins.get(ContextualBalloon).visibleView).toBeNull();
-    });
-
-    it("submitting the form updates the link target", () => {
-      editor.setData("See {@link features/x label}.");
-
-      setCaretInsideLink();
-
-      const form = getForm();
-
-      form.targetInput.fieldView.value = "features/changed";
-      form.fire("submit");
-
-      expect(editor.getData()).toBe("See {@link features/changed label}.");
-      expect(editor.plugins.get(ContextualBalloon).visibleView).toBeNull();
-    });
-
-    it("the remove button unlinks", () => {
-      editor.setData("See {@link features/x label}.");
-
-      setCaretInsideLink();
-
-      getForm().removeButton.fire("execute");
-
-      expect(editor.getData()).toBe("See label.");
-      expect(editor.plugins.get(ContextualBalloon).visibleView).toBeNull();
-    });
-
-    it("the toolbar button opens the form for a text selection", () => {
-      _setModelData(editor.model, "<paragraph>Some [label] here.</paragraph>");
-
-      const button = editor.ui.componentFactory.create("docsLink");
-
-      button.fire("execute");
-
-      const form = getForm();
-
-      expect(form).not.toBeNull();
-
-      form.targetInput.fieldView.value = "features/x";
-      form.fire("submit");
-
-      expect(editor.getData()).toBe("Some {@link features/x label} here.");
+      expect(editor.getData()).toBe("Visit [CKEditor](https://ckeditor.com/)");
     });
   });
 });

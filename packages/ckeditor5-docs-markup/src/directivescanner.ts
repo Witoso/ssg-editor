@@ -8,8 +8,14 @@
 
 export type InlineDirectiveHandler = (body: string) => string | null;
 
+export type BlockDirectiveHandler = (body: string) => string | null;
+
 export type ScannerHandlers = {
   inlineDirectives?: ReadonlyMap<string, InlineDirectiveHandler>;
+  blockDirectives?: ReadonlyMap<string, BlockDirectiveHandler>;
+  containers?: ReadonlySet<string>;
+  rawBlocks?: ReadonlySet<string>;
+  preserveUnknownDirectives?: boolean;
 };
 
 type Fence = {
@@ -85,11 +91,257 @@ export function preprocessMarkdown(
       continue;
     }
 
+    const rawBlockReplacement = blank
+      ? null
+      : processRawBlock(lines, index, handlers);
+
+    if (rawBlockReplacement) {
+      output.push(rawBlockReplacement.markdown);
+      index = rawBlockReplacement.endIndex;
+      previousBlank = false;
+      continue;
+    }
+
+    const containerReplacement = blank
+      ? null
+      : processContainer(lines, index, handlers);
+
+    if (containerReplacement) {
+      output.push(containerReplacement.markdown);
+      index = containerReplacement.endIndex;
+      previousBlank = false;
+      continue;
+    }
+
+    const blockReplacement = blank
+      ? null
+      : processBlockDirective(line, handlers);
+
+    if (blockReplacement !== null) {
+      output.push(blockReplacement);
+      previousBlank = false;
+      continue;
+    }
+
     output.push(blank ? line : processInlineDirectives(line, handlers));
     previousBlank = blank;
   }
 
   return output.join("\n");
+}
+
+function processRawBlock(
+  lines: string[],
+  startIndex: number,
+  handlers: ScannerHandlers,
+): ContainerReplacement | null {
+  const singleLine = lines[startIndex].match(
+    /^<([a-z][a-z0-9:-]*)(?:\s[^>]*)?>.*<\/\1>\s*$/i,
+  );
+  const opener = lines[startIndex].match(
+    /^<([a-z][a-z0-9:-]*)(?:\s[^>]*)?>\s*$/i,
+  );
+  const name = singleLine?.[1] ?? opener?.[1];
+
+  if (!name || !handlers.rawBlocks?.has(name)) {
+    return null;
+  }
+
+  if (singleLine) {
+    return {
+      markdown: rawBlockPlaceholder(lines[startIndex]),
+      endIndex: startIndex,
+    };
+  }
+
+  let depth = 1;
+  let fence: Fence | null = null;
+  const escapedName = escapeRegExp(name);
+
+  for (let index = startIndex + 1; index < lines.length; index++) {
+    const line = lines[index];
+
+    if (fence) {
+      if (closesFence(line, fence)) {
+        fence = null;
+      }
+
+      continue;
+    }
+
+    const openedFence = opensFence(line);
+
+    if (openedFence) {
+      fence = openedFence;
+      continue;
+    }
+
+    if (new RegExp(`^<${escapedName}(?:\\s[^>]*)?>\\s*$`, "i").test(line)) {
+      depth += 1;
+    } else if (new RegExp(`^</${escapedName}>\\s*$`, "i").test(line)) {
+      depth -= 1;
+    }
+
+    if (depth === 0) {
+      return {
+        markdown: rawBlockPlaceholder(
+          lines.slice(startIndex, index + 1).join("\n"),
+        ),
+        endIndex: index,
+      };
+    }
+  }
+
+  return null;
+}
+
+function rawBlockPlaceholder(source: string): string {
+  return `<docs-raw data-source="${escapeHtmlAttribute(source).replace(/\n/g, "&#10;")}">\n</docs-raw>`;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+type ContainerReplacement = {
+  markdown: string;
+  endIndex: number;
+};
+
+/**
+ * Rewrites a registered docs container into raw HTML that the Markdown data
+ * processor can stitch around parsed Markdown children.
+ */
+function processContainer(
+  lines: string[],
+  startIndex: number,
+  handlers: ScannerHandlers,
+): ContainerReplacement | null {
+  const containers = handlers.containers;
+  const opener = parseContainerOpen(lines[startIndex]);
+
+  if (!containers?.has(opener?.name ?? "")) {
+    return null;
+  }
+
+  const endIndex = findContainerEnd(lines, startIndex, opener!.name);
+
+  if (endIndex === -1) {
+    return null;
+  }
+
+  const body = lines
+    .slice(startIndex + 1, endIndex)
+    .map((line) => (line.startsWith("\t") ? line.slice(1) : line))
+    .join("\n");
+  const processedBody = preprocessMarkdown(body, handlers);
+  const typeAttribute = opener!.type
+    ? ` data-type="${escapeHtmlAttribute(opener!.type)}"`
+    : "";
+  const leadingBoundary =
+    startIndex > 0 && lines[startIndex - 1].trim() !== "" ? "\n" : "";
+  const trailingBoundary =
+    endIndex < lines.length - 1 && lines[endIndex + 1].trim() !== ""
+      ? "\n"
+      : "";
+
+  return {
+    markdown: `${leadingBoundary}<${opener!.name}${typeAttribute}>\n\n${processedBody}\n\n</${opener!.name}>${trailingBoundary}`,
+    endIndex,
+  };
+}
+
+type ContainerOpen = {
+  name: string;
+  type: string | null;
+};
+
+function parseContainerOpen(line: string): ContainerOpen | null {
+  const match = line.match(
+    /^<([a-z][a-z0-9-]*)(?:\s+(?:type="([a-z][a-z0-9-]*)"|([a-z][a-z0-9-]*)))?>\s*$/i,
+  );
+
+  if (!match) {
+    return null;
+  }
+
+  return { name: match[1], type: match[2] ?? match[3] ?? null };
+}
+
+function findContainerEnd(
+  lines: string[],
+  startIndex: number,
+  containerName: string,
+): number {
+  let depth = 1;
+  let fence: Fence | null = null;
+
+  for (let index = startIndex + 1; index < lines.length; index++) {
+    const line = lines[index].replace(/^\t/, "");
+
+    if (fence) {
+      if (closesFence(line, fence)) {
+        fence = null;
+      }
+
+      continue;
+    }
+
+    const openedFence = opensFence(line);
+
+    if (openedFence) {
+      fence = openedFence;
+      continue;
+    }
+
+    if (parseContainerOpen(line)?.name === containerName) {
+      depth += 1;
+      continue;
+    }
+
+    if (new RegExp(`^</${containerName}>\\s*$`, "i").test(line)) {
+      depth -= 1;
+
+      if (depth === 0) {
+        return index;
+      }
+    }
+  }
+
+  return -1;
+}
+
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * A line holding nothing but a single `{@name …}` directive with a
+ * registered block handler is replaced as a whole.
+ */
+function processBlockDirective(
+  line: string,
+  handlers: ScannerHandlers,
+): string | null {
+  const blockDirectives = handlers.blockDirectives;
+
+  if (!blockDirectives) {
+    return null;
+  }
+
+  const match = line.match(/^\{@([A-Za-z][A-Za-z0-9-]*)\s+([^}]+)\}\s*$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const handler = blockDirectives.get(match[1]);
+
+  return handler ? handler(match[2].trim()) : null;
 }
 
 function isIndented(line: string): boolean {
@@ -186,9 +438,9 @@ function processInlineDirectives(
     }
 
     const name = match[1];
-    const handler = inlineDirectives.get(name);
+    const handler = inlineDirectives?.get(name);
 
-    if (!handler) {
+    if (!handler && !handlers.preserveUnknownDirectives) {
       continue;
     }
 
@@ -198,8 +450,13 @@ function processInlineDirectives(
       continue;
     }
 
+    const source = line.slice(start, terminator + 1);
     const body = line.slice(start + match[0].length, terminator).trim();
-    const replacement = handler(body);
+    const replacement =
+      handler?.(body) ??
+      (handlers.preserveUnknownDirectives
+        ? `<span data-docs-inline-raw="${escapeHtmlAttribute(source)}">${escapeHtmlText(source)}</span>`
+        : null);
 
     if (replacement === null) {
       continue;
@@ -220,4 +477,11 @@ function findTerminator(line: string, from: number, spans: Span[]): number {
   }
 
   return -1;
+}
+
+function escapeHtmlText(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }

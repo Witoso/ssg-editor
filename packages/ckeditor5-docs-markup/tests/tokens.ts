@@ -50,4 +50,29 @@ describe("TokenMap", () => {
 
     expect(tokens.expand("plain text")).toBe("plain text");
   });
+
+  it("formats container contents using the docs tab convention", () => {
+    const tokens = new TokenMap();
+    const pair = tokens.nextContainer("<info-box warning>", "</info-box>");
+
+    expect(
+      tokens.expand(
+        `${pair.openToken}\n\nFirst.\n\nSecond.\n\n${pair.closeToken}`,
+      ),
+    ).toBe("<info-box warning>\n\tFirst.\n\n\tSecond.\n</info-box>");
+  });
+
+  it("formats nested containers inside-out", () => {
+    const tokens = new TokenMap();
+    const inner = tokens.nextContainer("<info-box warning>", "</info-box>");
+    const outer = tokens.nextContainer("<info-box>", "</info-box>");
+
+    expect(
+      tokens.expand(
+        `${outer.openToken}\n\nOuter.\n\n${inner.openToken}\n\nInner.\n\n${inner.closeToken}\n\n${outer.closeToken}`,
+      ),
+    ).toBe(
+      "<info-box>\n\tOuter.\n\n\t<info-box warning>\n\t\tInner.\n\t</info-box>\n</info-box>",
+    );
+  });
 });

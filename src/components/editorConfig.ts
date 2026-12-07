@@ -38,50 +38,82 @@ import {
 } from "ckeditor5";
 
 import { Frontmatter, FrontmatterToolbar } from "@witoso/ckeditor5-frontmatter";
+import {
+  DocsImage,
+  DocsInfoBox,
+  DocsLink,
+  DocsRawBlock,
+  DocsSnippet,
+} from "@witoso/ckeditor5-docs-markup";
+import type { EditorMode } from "@/lib/modes";
 
-// Static editor configuration; the per-instance autosave handler is
-// added in the Editor component.
-export const editorConfig: EditorConfig = {
+const basePlugins = [
+  Autosave,
+  Essentials,
+  Frontmatter,
+  FrontmatterToolbar,
+  Autoformat,
+  AutoLink,
+  BalloonToolbar,
+  BlockQuote,
+  Bold,
+  Code,
+  CodeBlock,
+  Heading,
+  HorizontalLine,
+  HtmlEmbed,
+  ImageBlock,
+  ImageCaption,
+  ImageStyle,
+  ImageTextAlternative,
+  ImageToolbar,
+  ImageUpload,
+  Italic,
+  Link,
+  List,
+  ListProperties,
+  Markdown,
+  Paragraph,
+  PasteFromMarkdownExperimental,
+  PasteFromOffice,
+  Strikethrough,
+  Table,
+  TableCaption,
+  TableCellProperties,
+  TableColumnResize,
+  TableProperties,
+  TableToolbar,
+  TextTransformation,
+  SimpleUploadAdapter,
+];
+
+const baseToolbar = [
+  "undo",
+  "redo",
+  "|",
+  "frontmatter",
+  "|",
+  "heading",
+  "|",
+  "bold",
+  "italic",
+  "strikethrough",
+  "code",
+  "|",
+  "link",
+  "uploadImage",
+  "insertTable",
+  "blockQuote",
+  "codeBlock",
+  "htmlEmbed",
+  "|",
+  "bulletedList",
+  "numberedList",
+];
+
+const baseConfig: EditorConfig = {
   licenseKey: "GPL",
-  plugins: [
-    Autosave,
-    Essentials,
-    Frontmatter,
-    FrontmatterToolbar,
-    Autoformat,
-    AutoLink,
-    BalloonToolbar,
-    BlockQuote,
-    Bold,
-    Code,
-    CodeBlock,
-    Heading,
-    HorizontalLine,
-    HtmlEmbed,
-    ImageBlock,
-    ImageCaption,
-    ImageStyle,
-    ImageTextAlternative,
-    ImageToolbar,
-    ImageUpload,
-    Italic,
-    Link,
-    List,
-    ListProperties,
-    Markdown,
-    Paragraph,
-    PasteFromMarkdownExperimental,
-    PasteFromOffice,
-    Strikethrough,
-    Table,
-    TableCaption,
-    TableCellProperties,
-    TableColumnResize,
-    TableProperties,
-    TableToolbar,
-    TextTransformation,
-    SimpleUploadAdapter,
-  ],
+  plugins: basePlugins,
   balloonToolbar: [
     "bold",
     "italic",
@@ -91,29 +123,34 @@ export const editorConfig: EditorConfig = {
     "bulletedList",
     "numberedList",
   ],
-  toolbar: [
-    "undo",
-    "redo",
-    "|",
-    "frontmatter",
-    "|",
-    "heading",
-    "|",
-    "bold",
-    "italic",
-    "strikethrough",
-    "code",
-    "|",
-    "link",
-    "uploadImage",
-    "insertTable",
-    "blockQuote",
-    "codeBlock",
-    "htmlEmbed",
-    "|",
-    "bulletedList",
-    "numberedList",
-  ],
+  toolbar: baseToolbar,
+  heading: {
+    options: [
+      {
+        model: "paragraph",
+        title: "Paragraph",
+        class: "ck-heading_paragraph",
+      },
+      {
+        model: "heading1",
+        view: "h1",
+        title: "Heading 1",
+        class: "ck-heading_heading1",
+      },
+      {
+        model: "heading2",
+        view: "h2",
+        title: "Heading 2",
+        class: "ck-heading_heading2",
+      },
+      {
+        model: "heading3",
+        view: "h3",
+        title: "Heading 3",
+        class: "ck-heading_heading3",
+      },
+    ],
+  },
   ui: {
     poweredBy: {
       position: "inside",
@@ -161,3 +198,41 @@ export const editorConfig: EditorConfig = {
     ],
   },
 };
+
+/** Builds the editor configuration for the selected content dialect. */
+export function buildEditorConfig(mode: EditorMode): EditorConfig {
+  if (mode !== "ckeditor5-docs") {
+    return baseConfig;
+  }
+
+  return {
+    ...baseConfig,
+    plugins: [
+      ...basePlugins,
+      DocsLink,
+      DocsSnippet,
+      DocsImage,
+      DocsInfoBox,
+      DocsRawBlock,
+    ],
+    toolbar: [
+      ...baseToolbar.slice(0, 13),
+      "docsSnippet",
+      "docsInfoBox",
+      "docsRawInline",
+      "docsRawBlock",
+      ...baseToolbar.slice(13),
+    ],
+    link: {
+      addTargetToExternalLinks: true,
+      // Bare paths such as `features/link` are CKEditor docs targets.
+      defaultProtocol: undefined,
+    },
+    docsMarkdown: {
+      assetBaseUrl: "/__assets/",
+    },
+  };
+}
+
+// Kept for consumers that use the default static configuration directly.
+export const editorConfig = buildEditorConfig("default");

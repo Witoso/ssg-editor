@@ -5,5 +5,6 @@ declare namespace App {
   interface Locals {
     targetPath: string;
     config: import("@/lib/config").SsgEditorConfig;
+    mode: import("@/lib/modes").EditorMode;
   }
 }

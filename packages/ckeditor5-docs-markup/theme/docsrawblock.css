@@ -1,0 +1,27 @@
+.ck-content .ck-docs-raw-block {
+  position: relative;
+  margin: 1em 0;
+}
+
+.ck-content .ck-docs-raw-block__source {
+  margin: 0;
+  padding: 0.75em;
+  border: 1px solid #c7ccd1;
+  background: #f4f5f6;
+  color: #4b535b;
+  font-family: monospace;
+  font-size: 0.85em;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.ck-content .ck-docs-raw-inline {
+  display: inline-block;
+  padding: 0.1em 0.25em;
+  border: 1px solid #c7ccd1;
+  background: #f4f5f6;
+  color: #4b535b;
+  font-family: monospace;
+  line-height: 1.3;
+  vertical-align: baseline;
+}

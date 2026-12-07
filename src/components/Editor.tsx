@@ -5,10 +5,12 @@ import { DecoupledEditor } from "ckeditor5";
 
 import { saveStatus, setSaveStatus } from "./savingStore.js";
 import { saveFile } from "./editorSave.js";
-import { editorConfig } from "./editorConfig.js";
+import { buildEditorConfig } from "./editorConfig.js";
+import type { EditorMode } from "@/lib/modes";
 
 import "ckeditor5/ckeditor5.css";
 import "@witoso/ckeditor5-frontmatter/index.css";
+import "@witoso/ckeditor5-docs-markup/index.css";
 
 import "./Editor.css";
 
@@ -17,21 +19,26 @@ const CRASH_LOCK_ID = "ssge-editor-crashed";
 type EditorProps = {
   content: string;
   filePath: string;
+  mode?: EditorMode;
+  contentClasses?: string[];
+  onReady?: (editor: DecoupledEditor) => void;
 };
 
-export function Editor({ content, filePath }: EditorProps) {
+export function Editor({
+  content,
+  filePath,
+  mode = "default",
+  contentClasses = [],
+  onReady,
+}: EditorProps) {
   const editorRef = useRef<DecoupledEditor | null>(null);
   const editorToolbarRef = useRef<HTMLDivElement>(null);
-
-  const focusEditor = () => {
-    editorRef.current?.editing.view.focus();
-  };
 
   return (
     <div className="ssge-editor">
       <div className="editor-container__toolbar" ref={editorToolbarRef}></div>
-      <div className="ssge-editor__editable-shell" onClick={focusEditor}>
-        <div className="prose w-full">
+      <div className="ssge-editor__editable-shell">
+        <div className={["prose", "w-full", ...contentClasses].join(" ")}>
           <CKEditor
             editor={DecoupledEditor}
             // Pass the file content as the editor's initial data instead of
@@ -41,7 +48,7 @@ export function Editor({ content, filePath }: EditorProps) {
             // the baseline and does not trigger a save.
             data={content}
             config={{
-              ...editorConfig,
+              ...buildEditorConfig(mode),
               autosave: {
                 save(editor) {
                   return saveFile(
@@ -53,6 +60,7 @@ export function Editor({ content, filePath }: EditorProps) {
             }}
             onReady={(editor) => {
               editorRef.current = editor as DecoupledEditor;
+              onReady?.(editor as DecoupledEditor);
 
               const pendingActions = editor.plugins.get("PendingActions");
               pendingActions.on(

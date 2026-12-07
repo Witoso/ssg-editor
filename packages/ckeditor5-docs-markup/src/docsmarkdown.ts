@@ -1,5 +1,6 @@
 import { Plugin } from "ckeditor5";
 import type {
+  BlockDirectiveHandler,
   InlineDirectiveHandler,
   ScannerHandlers,
 } from "./directivescanner.js";
@@ -27,6 +28,14 @@ export default class DocsMarkdown extends Plugin {
     InlineDirectiveHandler
   >();
 
+  private readonly _blockDirectives = new Map<string, BlockDirectiveHandler>();
+
+  private readonly _containers = new Set<string>();
+
+  private readonly _rawBlocks = new Set<string>();
+
+  private _preserveUnknownDirectives = false;
+
   private readonly _viewReducers: ViewReducer[] = [];
 
   /**
@@ -40,6 +49,31 @@ export default class DocsMarkdown extends Plugin {
   }
 
   /**
+   * Registers a markdown→HTML rewrite for an own-line `{@name …}` directive.
+   */
+  public registerBlockDirective(
+    name: string,
+    handler: BlockDirectiveHandler,
+  ): void {
+    this._blockDirectives.set(name, handler);
+  }
+
+  /** Registers a Markdown-containing custom block element. */
+  public registerContainer(name: string): void {
+    this._containers.add(name);
+  }
+
+  /** Registers a custom block whose source must be preserved verbatim. */
+  public registerRawBlock(name: string): void {
+    this._rawBlocks.add(name);
+  }
+
+  /** Enables the preserve-only fallback for unregistered directives. */
+  public preserveUnknownDirectives(): void {
+    this._preserveUnknownDirectives = true;
+  }
+
+  /**
    * Registers a view→token reduction applied to the data view fragment
    * before it is handed to the markdown processor.
    */
@@ -50,6 +84,10 @@ export default class DocsMarkdown extends Plugin {
   public get scannerHandlers(): ScannerHandlers {
     return {
       inlineDirectives: this._inlineDirectives,
+      blockDirectives: this._blockDirectives,
+      containers: this._containers,
+      rawBlocks: this._rawBlocks,
+      preserveUnknownDirectives: this._preserveUnknownDirectives,
     };
   }
 

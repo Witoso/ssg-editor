@@ -7,8 +7,14 @@ function linkStub(body: string): string {
   return `<x-link body="${body}"></x-link>`;
 }
 
+function snippetStub(body: string): string {
+  return `<x-snippet body="${body}">\n</x-snippet>`;
+}
+
 const handlers: ScannerHandlers = {
   inlineDirectives: new Map([["link", linkStub]]),
+  blockDirectives: new Map([["snippet", snippetStub]]),
+  containers: new Set(["info-box"]),
 };
 
 describe("preprocessMarkdown", () => {
@@ -32,8 +38,8 @@ describe("preprocessMarkdown", () => {
     });
 
     it("leaves unregistered directives untouched", () => {
-      expect(preprocessMarkdown("{@snippet features/x}", handlers)).toBe(
-        "{@snippet features/x}",
+      expect(preprocessMarkdown("{@icon check.svg}", handlers)).toBe(
+        "{@icon check.svg}",
       );
     });
 
@@ -56,6 +62,41 @@ describe("preprocessMarkdown", () => {
     it("terminates at the first } outside inline code spans", () => {
       expect(preprocessMarkdown("{@link t `x}y` end} tail", handlers)).toBe(
         '<x-link body="t `x}y` end"></x-link> tail',
+      );
+    });
+  });
+
+  describe("block directives", () => {
+    it("replaces an own-line directive with the handler output", () => {
+      expect(
+        preprocessMarkdown(
+          "before\n\n{@snippet features/x}\n\nafter",
+          handlers,
+        ),
+      ).toBe('before\n\n<x-snippet body="features/x">\n</x-snippet>\n\nafter');
+    });
+
+    it("tolerates trailing whitespace on the directive line", () => {
+      expect(preprocessMarkdown("{@snippet features/x} ", handlers)).toBe(
+        '<x-snippet body="features/x">\n</x-snippet>',
+      );
+    });
+
+    it("leaves a mid-text occurrence alone when only a block handler exists", () => {
+      const text = "See {@snippet features/x} inline.";
+
+      expect(preprocessMarkdown(text, handlers)).toBe(text);
+    });
+
+    it("leaves own-line block directives inside fenced code untouched", () => {
+      const text = "```\n{@snippet features/x}\n```";
+
+      expect(preprocessMarkdown(text, handlers)).toBe(text);
+    });
+
+    it("still applies inline handlers to own-line inline directives", () => {
+      expect(preprocessMarkdown("{@link features/x}", handlers)).toBe(
+        '<x-link body="features/x"></x-link>',
       );
     });
   });
@@ -117,6 +158,105 @@ describe("preprocessMarkdown", () => {
       expect(preprocessMarkdown(text, handlers)).toBe(
         '- item\n    <x-link body="a"></x-link>',
       );
+    });
+  });
+
+  describe("containers", () => {
+    it("rewrites a typed container with blank-line-separated tags", () => {
+      const text = "<info-box warning>\n\tSome **bold** text.\n</info-box>";
+
+      expect(preprocessMarkdown(text, handlers)).toBe(
+        '<info-box data-type="warning">\n\nSome **bold** text.\n\n</info-box>',
+      );
+    });
+
+    it("rewrites a bare container without a type attribute", () => {
+      const text = "<info-box>\n\tContent.\n</info-box>";
+
+      expect(preprocessMarkdown(text, handlers)).toBe(
+        "<info-box>\n\nContent.\n\n</info-box>",
+      );
+    });
+
+    it("accepts the quoted type-attribute form", () => {
+      const text = '<info-box type="warning">\n\tContent.\n</info-box>';
+
+      expect(preprocessMarkdown(text, handlers)).toBe(
+        '<info-box data-type="warning">\n\nContent.\n\n</info-box>',
+      );
+    });
+
+    it("processes inline directives inside the dedented content", () => {
+      const text = "<info-box>\n\tSee {@link features/x}.\n</info-box>";
+
+      expect(preprocessMarkdown(text, handlers)).toBe(
+        '<info-box>\n\nSee <x-link body="features/x"></x-link>.\n\n</info-box>',
+      );
+    });
+
+    it("keeps blank lines between content blocks", () => {
+      const text = "<info-box>\n\tFirst.\n\n\tSecond.\n</info-box>";
+
+      expect(preprocessMarkdown(text, handlers)).toBe(
+        "<info-box>\n\nFirst.\n\nSecond.\n\n</info-box>",
+      );
+    });
+
+    it("dedents one tab per nesting level", () => {
+      const text = [
+        "<info-box>",
+        "\tOuter.",
+        "\t<info-box warning>",
+        "\t\tInner.",
+        "\t</info-box>",
+        "</info-box>",
+      ].join("\n");
+
+      expect(preprocessMarkdown(text, handlers)).toBe(
+        [
+          "<info-box>",
+          "",
+          "Outer.",
+          "",
+          '<info-box data-type="warning">',
+          "",
+          "Inner.",
+          "",
+          "</info-box>",
+          "",
+          "</info-box>",
+        ].join("\n"),
+      );
+    });
+
+    it("leaves an unclosed container tag untouched", () => {
+      const text = "<info-box warning>\n\tNo closing tag. {@link a}";
+
+      expect(preprocessMarkdown(text, handlers)).toBe(
+        '<info-box warning>\n\tNo closing tag. <x-link body="a"></x-link>',
+      );
+    });
+
+    it("skips fenced code inside container content", () => {
+      const text = [
+        "<info-box>",
+        "\t```",
+        "\t{@link a}",
+        "\t```",
+        "</info-box>",
+      ].join("\n");
+
+      expect(preprocessMarkdown(text, handlers)).toBe(
+        ["<info-box>", "", "```", "{@link a}", "```", "", "</info-box>"].join(
+          "\n",
+        ),
+      );
+    });
+
+    it("leaves container-looking tags inside fenced code untouched", () => {
+      const text = "```\n<info-box>\n</info-box>\n```";
+
+      expect(preprocessMarkdown(text, handlers)).toBe(text);
     });
   });
 

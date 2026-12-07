@@ -21,7 +21,13 @@ import {
   TableToolbar,
 } from "ckeditor5";
 
-import { DocsLink } from "../src/index.js";
+import {
+  DocsImage,
+  DocsInfoBox,
+  DocsLink,
+  DocsRawBlock,
+  DocsSnippet,
+} from "../src/index.js";
 
 import "ckeditor5/ckeditor5.css";
 
@@ -63,6 +69,10 @@ ClassicEditor.create({
   placeholder: "Start writing...",
   plugins: [
     DocsLink,
+    DocsSnippet,
+    DocsImage,
+    DocsInfoBox,
+    DocsRawBlock,
     Markdown,
     Essentials,
     Autoformat,
@@ -87,8 +97,11 @@ ClassicEditor.create({
     "|",
     "bold",
     "italic",
-    "docsLink",
     "link",
+    "docsSnippet",
+    "docsInfoBox",
+    "docsRawInline",
+    "docsRawBlock",
     "code",
     "bulletedList",
     "numberedList",
