@@ -13,12 +13,14 @@ import {
   HtmlEmbed,
   ImageBlock,
   ImageCaption,
+  ImageInline,
   ImageStyle,
   ImageTextAlternative,
   ImageToolbar,
   ImageUpload,
   Italic,
   Link,
+  LinkImage,
   List,
   ListProperties,
   Markdown,
@@ -64,12 +66,14 @@ const basePlugins = [
   HtmlEmbed,
   ImageBlock,
   ImageCaption,
+  ImageInline,
   ImageStyle,
   ImageTextAlternative,
   ImageToolbar,
   ImageUpload,
   Italic,
   Link,
+  LinkImage,
   List,
   ListProperties,
   Markdown,
@@ -111,6 +115,57 @@ const baseToolbar = [
   "numberedList",
 ];
 
+// Fence languages a code block keeps on save. A language missing from this
+// list is rewritten to the first entry, so the list covers what Markdown
+// sites (and the CKEditor 5 docs) actually use. The first entry has no
+// class: a fence without a language stays without one.
+const codeBlockLanguages = [
+  { language: "none", label: "Plain text", class: "" },
+  ...[
+    ["js", "JavaScript (js)"],
+    ["javascript", "JavaScript"],
+    ["ts", "TypeScript (ts)"],
+    ["typescript", "TypeScript"],
+    ["jsx", "JSX"],
+    ["tsx", "TSX"],
+    ["html", "HTML"],
+    ["css", "CSS"],
+    ["scss", "SCSS"],
+    ["json", "JSON"],
+    ["bash", "Bash"],
+    ["sh", "Shell (sh)"],
+    ["shell", "Shell"],
+    ["md", "Markdown (md)"],
+    ["markdown", "Markdown"],
+    ["vue", "Vue"],
+    ["vue-html", "Vue HTML"],
+    ["angular-ts", "Angular TS"],
+    ["angular-html", "Angular HTML"],
+    ["diff", "Diff"],
+    ["js-diff", "JavaScript diff"],
+    ["jsx-diff", "JSX diff"],
+    ["vue-html-diff", "Vue HTML diff"],
+    ["angular-html-diff", "Angular HTML diff"],
+    ["yaml", "YAML"],
+    ["toml", "TOML"],
+    ["xml", "XML"],
+    ["php", "PHP"],
+    ["java", "Java"],
+    ["python", "Python"],
+    ["ruby", "Ruby"],
+    ["c", "C"],
+    ["cpp", "C++"],
+    ["cs", "C#"],
+    ["text", "Text"],
+    ["plain", "Plain text (plain)"],
+    ["plaintext", "Plain text (plaintext)"],
+  ].map(([language, label]) => ({
+    language,
+    label,
+    class: `language-${language}`,
+  })),
+];
+
 const baseConfig: EditorConfig = {
   licenseKey: "GPL",
   plugins: basePlugins,
@@ -149,6 +204,24 @@ const baseConfig: EditorConfig = {
         title: "Heading 3",
         class: "ck-heading_heading3",
       },
+      {
+        model: "heading4",
+        view: "h4",
+        title: "Heading 4",
+        class: "ck-heading_heading4",
+      },
+      {
+        model: "heading5",
+        view: "h5",
+        title: "Heading 5",
+        class: "ck-heading_heading5",
+      },
+      {
+        model: "heading6",
+        view: "h6",
+        title: "Heading 6",
+        class: "ck-heading_heading6",
+      },
     ],
   },
   ui: {
@@ -172,6 +245,9 @@ const baseConfig: EditorConfig = {
     styles: {
       options: ["alignBlockLeft", "block", "alignBlockRight"],
     },
+  },
+  codeBlock: {
+    languages: codeBlockLanguages,
   },
   simpleUpload: {
     uploadUrl: "/api/upload",

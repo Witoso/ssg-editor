@@ -55,6 +55,8 @@ export default class DocsInfoBox extends Plugin {
       allowWhere: "$block",
       allowContentOf: "$root",
       allowAttributes: ["docsInfoBoxType"],
+      // List attributes, so an info box can sit inside a list item.
+      allowAttributesOf: "$container",
       isLimit: true,
     });
   }

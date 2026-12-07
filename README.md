@@ -136,6 +136,22 @@ The dev server prints its local URL. Open a Markdown file from the sidebar;
 source edits in this project reload the editor while saves still target the
 provided checkout.
 
+To check that docs mode loses nothing on save, round-trip every page of a
+CKEditor 5 checkout through the editor:
+
+```sh
+DOCS_CORPUS=/absolute/path/to/ckeditor5 pnpm test:docs-corpus
+```
+
+`DOCS_CORPUS` takes a repository (every `docs` folder in it is read) or a
+docs folder; separate several with `:`. The test fails when a save drops a
+word, a directive or an HTML tag, and reports pages that change again on a
+second save. Markdown formatting may still change (entities such as
+`&nbsp;` become characters, lists are renumbered, escapes are added). Each
+page before and after the save is written to `.vitest/docs-corpus/a` and
+`b`, to read with
+`git diff --no-index .vitest/docs-corpus/a .vitest/docs-corpus/b`.
+
 ## To do
 
 - [ ] More CKEditor 5 plugins (dynamic config?)

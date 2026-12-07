@@ -14,6 +14,7 @@
     "build": "astro check && astro build",
     "test": "vitest run",
     "test:browser": "vitest --browser",
+    "test:docs-corpus": "vitest run --config vitest.docs-corpus.config.ts",
     "preview": "astro preview",
     "astro": "astro",
     "prepare": "husky && pnpm --filter @witoso/ckeditor5-frontmatter build && pnpm --filter @witoso/ckeditor5-docs-markup build && pnpm run build",

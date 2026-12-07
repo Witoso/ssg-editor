@@ -12,6 +12,10 @@ markup processed by Umberto):
 - Configured custom tags (`code-switcher`, `snippet-footer`, and current
   `ck:*` documentation components by default) and unknown `{@…}` directives
   are preserved verbatim and shown as selectable block/inline widgets.
+- Raw HTML the Markdown processor has no model for is preserved the same way:
+  HTML blocks and comments, any custom element (`ck:tabs`, `ck:code-block`),
+  and inline tags such as `<kbd>` or `<abbr>`. Bare `<strong>`, `<em>`,
+  `<code>` and similar stay editable as Markdown formatting.
 
 All features are separate opt-in plugins on top of a shared `DocsMarkdown`
 base plugin that extends the `Markdown` (GFM) data processor.

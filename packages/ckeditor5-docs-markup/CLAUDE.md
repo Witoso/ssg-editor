@@ -36,6 +36,19 @@ untracked).
 
 ## Gotchas
 
+- Raw HTML preservation (`preserveHtml`, enabled by `DocsRawBlock`) runs in
+  the scanner: an HTML block runs to its matching closing tag (same-name
+  nesting, fences skipped), or to the next blank line if it never closes.
+  Inline HTML is swapped for placeholders before directive scanning, so
+  `{@…}` inside tag attributes is never rewritten.
+- Indented lines under a list item are list content, not indented code: the
+  scanner tracks `inList` and dedents nested containers, HTML blocks and
+  fences. `TokenMap.expand` re-indents multi-line replacements to the list
+  item's content column.
+- remark-stringify encodes a letter that would join a preceding emphasis run
+  (`**a**D…` → `**a**&#x44;…`); `TokenMap.expand` undoes that for tokens.
+- Real-docs regression check: `DOCS_CORPUS=… pnpm test:docs-corpus` from the
+  repo root (see the root README).
 - `tests/assumptions.ts` pins markdown-gfm behavior (verified on 48 and 49). If a ckeditor5 bump
   breaks it, re-verify the whole round-trip design before touching features.
 - The Bash tool's cwd resets between calls — always `cd <package>` in the same

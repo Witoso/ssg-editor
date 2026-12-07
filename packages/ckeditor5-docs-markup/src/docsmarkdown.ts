@@ -36,6 +36,8 @@ export default class DocsMarkdown extends Plugin {
 
   private _preserveUnknownDirectives = false;
 
+  private _preserveHtml = false;
+
   private readonly _viewReducers: ViewReducer[] = [];
 
   /**
@@ -73,6 +75,11 @@ export default class DocsMarkdown extends Plugin {
     this._preserveUnknownDirectives = true;
   }
 
+  /** Preserves raw HTML blocks and inline tags verbatim. */
+  public preserveHtml(): void {
+    this._preserveHtml = true;
+  }
+
   /**
    * Registers a view→token reduction applied to the data view fragment
    * before it is handed to the markdown processor.
@@ -88,6 +95,7 @@ export default class DocsMarkdown extends Plugin {
       containers: this._containers,
       rawBlocks: this._rawBlocks,
       preserveUnknownDirectives: this._preserveUnknownDirectives,
+      preserveHtml: this._preserveHtml,
     };
   }
 

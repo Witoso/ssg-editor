@@ -15,6 +15,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/).
 - Added configurable editor content stylesheets/classes through `.sserc.js`.
 - Raw documentation source now uses selectable inline/block widgets with
   insertion controls and unclipped block type-around buttons.
+- Docs mode no longer drops content on save: raw HTML blocks, `ck:*`
+  components, HTML comments, `<kbd>` and other inline tags, nested info boxes
+  and linked images all survive. Checked against all 419 pages of the
+  CKEditor 5 documentation with the new `pnpm test:docs-corpus`.
+- Code blocks keep their fence language (`js`, `ts`, `bash`, `vue`, …)
+  instead of saving it as `plaintext`; a fence without a language stays
+  without one.
+- Headings 4 to 6, inline images and linked images (`[![badge](…)](…)`) are
+  supported, so they no longer turn into paragraphs, split paragraphs, or
+  lose their link.
 
 ## 0.7.0 (2026-12-06)
 

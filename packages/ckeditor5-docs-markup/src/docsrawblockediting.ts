@@ -45,6 +45,7 @@ export default class DocsRawBlockEditing extends Plugin {
     }
 
     docsMarkdown.preserveUnknownDirectives();
+    docsMarkdown.preserveHtml();
     docsMarkdown.registerViewReducer(reduceDocsRawContent);
     this.editor.commands.add(
       "docsRawBlock",
@@ -62,10 +63,15 @@ export default class DocsRawBlockEditing extends Plugin {
     schema.register("docsRawBlock", {
       allowWhere: "$block",
       allowAttributes: ["source"],
+      // List attributes, so a raw block can sit inside a list item.
+      allowAttributesOf: "$blockObject",
       isObject: true,
     });
     schema.register("docsRawInline", {
       allowWhere: "$text",
+      // Text attributes such as `linkHref` and `bold`, so raw inline HTML
+      // can be a link label or sit inside formatting.
+      allowAttributesOf: "$text",
       allowAttributes: ["source"],
       isInline: true,
       isObject: true,

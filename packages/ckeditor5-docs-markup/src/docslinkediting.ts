@@ -4,6 +4,7 @@ import {
   type ViewDocumentFragment,
   type ViewElement,
   type ViewItem,
+  type ViewNode,
   type ViewUpcastWriter,
 } from "ckeditor5";
 import DocsMarkdown from "./docsmarkdown.js";
@@ -64,31 +65,91 @@ function reduceDocsLinks(
     const target = anchor.getAttribute("href")!;
     const parent = anchor.parent!;
     const index = anchor.index!;
-    const children = Array.from(anchor.getChildren());
+    // CKEditor renders `**{@link …}**` as a link around bold text. Moved
+    // inside the directive the formatting would change the label, so it is
+    // moved back around the whole directive.
+    const formatting = unwrapLabelFormatting(anchor, writer);
+    const children = writer.removeChildren(
+      0,
+      anchor.childCount,
+      anchor,
+    ) as ViewNode[];
     const plainLabel =
       children.length === 1 && children[0].is("$text")
         ? children[0].data
         : null;
+    let replacement: ViewNode[] =
+      plainLabel === target
+        ? [writer.createText(tokens.next(`{@link ${target}}`))]
+        : [
+            writer.createText(tokens.next(`{@link ${target} `)),
+            ...children,
+            writer.createText(tokens.next("}")),
+          ];
 
-    if (plainLabel === target) {
-      writer.insertChild(
-        index,
-        writer.createText(tokens.next(`{@link ${target}}`)),
-        parent,
-      );
-      writer.remove(anchor);
+    for (const name of formatting.reverse()) {
+      replacement = [writer.createElement(name, {}, replacement)];
+    }
+
+    writer.remove(anchor);
+    writer.insertChild(index, replacement, parent);
+
+    if (formatting.length) {
+      mergeWithSiblings(replacement[0] as ViewElement, writer);
+    }
+  }
+}
+
+/**
+ * Joins a hoisted formatting element with same-name neighbours, so
+ * `**{@link a b}:**` is not written as `**{@link a b}****:**`.
+ */
+function mergeWithSiblings(element: ViewElement, writer: ViewUpcastWriter) {
+  const next = element.nextSibling;
+  const previous = element.previousSibling;
+
+  if (next?.is("element", element.name)) {
+    const children = writer.removeChildren(0, next.childCount, next);
+
+    writer.appendChild(children, element);
+    writer.remove(next);
+  }
+
+  if (previous?.is("element", element.name)) {
+    const children = writer.removeChildren(0, element.childCount, element);
+
+    writer.appendChild(children, previous);
+    writer.remove(element);
+  }
+}
+
+const LABEL_FORMATTING = new Set(["strong", "b", "em", "i", "s", "del"]);
+
+/**
+ * Unwraps formatting elements that cover the whole link label (through any
+ * chain of single children, such as `<code><strong>`) and returns their
+ * names, outermost first.
+ */
+function unwrapLabelFormatting(
+  anchor: ViewElement,
+  writer: ViewUpcastWriter,
+): string[] {
+  const names: string[] = [];
+  let node: ViewElement = anchor;
+
+  for (;;) {
+    const children = Array.from(node.getChildren());
+    const child = children[0];
+
+    if (children.length !== 1 || !child.is("element")) {
+      return names;
+    }
+
+    if (LABEL_FORMATTING.has(child.name)) {
+      names.push(child.name);
+      writer.unwrapElement(child);
     } else {
-      writer.insertChild(
-        index,
-        writer.createText(tokens.next(`{@link ${target} `)),
-        parent,
-      );
-      writer.insertChild(
-        index + 2,
-        writer.createText(tokens.next("}")),
-        parent,
-      );
-      writer.unwrapElement(anchor);
+      node = child;
     }
   }
 }
