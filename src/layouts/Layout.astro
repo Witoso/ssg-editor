@@ -22,7 +22,9 @@ const { title, stylesheets = [] } = Astro.props;
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    {stylesheets.map((href) => <link rel="stylesheet" href={href} />)}
+    {stylesheets.map((href) => (
+      <link rel="stylesheet" href={href} />
+    ))}
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <ClientRouter />

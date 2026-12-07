@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => {
     plugins: [svg()],
     build: {
       emptyOutDir: false,
-      target: "es2022",
+      target: "es2023",
     },
     test: {
       dir: resolve(import.meta.dirname),

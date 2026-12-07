@@ -37,8 +37,7 @@ export default class DocsRawBlockEditing extends Plugin {
     this._defineConversion();
 
     const configured = this.editor.config.get("docsMarkdown.rawBlocks") as
-      | string[]
-      | undefined;
+      string[] | undefined;
     const docsMarkdown = this.editor.plugins.get(DocsMarkdown);
 
     for (const name of configured ?? DEFAULT_RAW_BLOCKS) {

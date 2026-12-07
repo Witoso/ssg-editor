@@ -36,7 +36,7 @@ untracked).
 
 ## Gotchas
 
-- `tests/assumptions.ts` pins markdown-gfm@48 behavior. If a ckeditor5 bump
+- `tests/assumptions.ts` pins markdown-gfm behavior (verified on 48 and 49). If a ckeditor5 bump
   breaks it, re-verify the whole round-trip design before touching features.
 - The Bash tool's cwd resets between calls — always `cd <package>` in the same
   command, or you'll run the root Vitest config (app projects) by mistake.

@@ -1,13 +1,27 @@
-/* Minimal card matching the frontmatter widget aesthetic. */
+/*
+ * A minimal card matching the frontmatter widget: both default to the code
+ * block content tokens. Declared on `:root, :host` for shadow roots.
+ */
+:root,
+:host {
+  --ck-docs-snippet-text-color: var(--ck-content-code-block-text-color);
+  --ck-docs-snippet-background: var(--ck-content-code-block-background);
+  --ck-docs-snippet-border: var(--ck-content-code-block-border-width)
+    var(--ck-content-code-block-border-style)
+    var(--ck-content-code-block-border-color);
+  --ck-docs-snippet-border-radius: var(--ck-content-code-block-border-radius);
+}
+
 .ck-content .ck-docs-snippet {
   display: flex;
   align-items: baseline;
   gap: 0.6em;
-  padding: var(--ck-spacing-large, 0.8em);
+  padding: 0.8em 1em;
   margin: 0.9em 0;
-  border: 1px solid var(--ck-color-base-border, #ccced1);
-  border-radius: var(--ck-border-radius, 2px);
-  background-color: var(--ck-color-base-foreground, #fafafa);
+  border: var(--ck-docs-snippet-border);
+  border-radius: var(--ck-docs-snippet-border-radius);
+  background-color: var(--ck-docs-snippet-background);
+  color: var(--ck-docs-snippet-text-color);
 }
 
 .ck-content .ck-docs-snippet__label {
@@ -15,7 +29,6 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--ck-color-base-text, #333);
   opacity: 0.6;
   white-space: nowrap;
 }
