@@ -40,12 +40,16 @@ test(
       "fetch",
       vi.fn(async () => new Response("{}", { status: 200 })),
     );
+    let editor: DecoupledEditor | undefined;
 
     await render(
       <Editor
         content="See {@link features/placeholder Placeholder}."
         filePath="docs/guide.md"
         mode="ckeditor5-docs"
+        onReady={(readyEditor) => {
+          editor = readyEditor;
+        }}
       />,
     );
 
@@ -56,25 +60,21 @@ test(
         ),
       )
       .toBeInTheDocument();
-    expect(
-      document.querySelector<HTMLElement>(
-        '[data-cke-tooltip-text="Docs link"]',
-      ),
-    ).toBeNull();
-    await expect
-      .element(
-        document.querySelector<HTMLElement>(
-          '[data-cke-tooltip-text="Docs snippet"]',
-        ),
-      )
-      .toBeInTheDocument();
-    await expect
-      .element(
-        document.querySelector<HTMLElement>(
-          '[data-cke-tooltip-text="Info box"]',
-        ),
-      )
-      .toBeInTheDocument();
+
+    // Read the toolbar's items, not the DOM: on a narrow viewport the
+    // toolbar folds trailing buttons into "Show more items", where they
+    // aren't rendered until the dropdown opens.
+    const toolbarLabels = [...editor!.ui.view.toolbar.items].map((item) => {
+      // Buttons carry the label; dropdowns (Info box) carry it on their button.
+      const view = item as { label?: string; buttonView?: { label?: string } };
+      return view.label ?? view.buttonView?.label;
+    });
+
+    expect(toolbarLabels).toEqual(
+      expect.arrayContaining(["Docs snippet", "Info box"]),
+    );
+    // Docs links reuse the native link button instead of adding their own.
+    expect(toolbarLabels).not.toContain("Docs link");
 
     vi.unstubAllGlobals();
   },
